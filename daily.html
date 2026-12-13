@@ -1,0 +1,120 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>일일작업 예정사항</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:13px;color:#111;background:#fff}
+#bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid #ddd;position:sticky;top:0;background:#fff;z-index:5}
+#bar h1{font-size:17px;margin:0 10px 0 0;letter-spacing:1px}
+button,input[type=date]{font:inherit;padding:5px 10px;border:1px solid #c8c8c8;border-radius:6px;background:#fff;cursor:pointer}
+button:hover{background:#f2f4f7}button.g{background:#1f7a45;color:#fff;border-color:#1f7a45}
+#dlab{font-weight:700;font-size:15px;min-width:150px;text-align:center}#dlab.hol{color:#d22}
+#st{margin-left:auto;font-size:12px;color:#1a8a3c}#st.off{color:#c40}
+#sum{padding:7px 12px;background:#f6f8fa;border-bottom:1px solid #ddd;display:flex;flex-wrap:wrap;gap:14px;font-size:13px}
+#sum b{font-size:15px}.ok{color:#1a7f37}.no{color:#cf222e}.un{color:#777}
+#wrap{padding:10px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:900px;table-layout:fixed}
+th,td{border:1px solid #999;padding:0;height:34px}
+th{background:#d9e1f2;font-weight:700;font-size:12.5px;padding:6px 4px}
+td.c{text-align:center;padding:4px;font-weight:600}td.g{background:#eef2f9;font-weight:700;text-align:center;padding:4px}
+td.t{padding:5px 8px;line-height:1.35}td.t i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;vertical-align:-1px}
+td.t small{color:#888;margin-left:6px}
+td input{width:100%;height:100%;min-height:33px;border:0;font:inherit;padding:4px 7px;background:transparent;outline:none}
+td input:focus{background:#fff8c5}td input.n{text-align:center}
+td.k{text-align:center;white-space:nowrap;padding:3px}
+td.k button{padding:3px 9px;margin:0 1px;border-radius:5px;font-size:12.5px;color:#666}
+td.k button.on1{background:#1a7f37;border-color:#1a7f37;color:#fff;font-weight:700}td.k button.on2{background:#cf222e;border-color:#cf222e;color:#fff;font-weight:700}
+tr.d1 td.t{background:#f0faf2}tr.d2 td.t{background:#fdf0f0}
+tr.x td.g{background:#fff4e0}td.t input{padding:0}
+td.del{border:0;width:26px}td.del button{border:0;color:#b00;padding:2px 6px}
+tfoot td{background:#f3f3f3;font-weight:700;text-align:center;padding:6px}
+#empty{padding:40px;text-align:center;color:#888}
+#foot{padding:0 10px 14px;display:flex;gap:8px;align-items:center;color:#777;font-size:12px}
+@media print{#bar button,#bar input,#foot,#st,td.del{display:none!important}#bar{position:static}td.k button:not(.on1):not(.on2){display:none}}
+</style></head><body>
+<div id="bar"><h1>일일작업 예정사항</h1>
+<button id="bp">◀</button><span id="dlab"></span><button id="bn">▶</button>
+<button id="bt">오늘</button><input type="date" id="dp">
+<button id="bpr">인쇄</button><button id="bx" class="g">엑셀 내보내기</button><span id="st">연결 중…</span></div>
+<div id="sum"></div>
+<div id="wrap"><table id="tb"><colgroup><col style="width:64px"><col style="width:118px"><col style="width:84px"><col><col style="width:74px"><col style="width:200px"><col style="width:132px"><col style="width:190px"><col style="width:26px"></colgroup>
+<thead><tr><th>공종</th><th>세부공종</th><th>구역</th><th>작업내용 (주간공정표 계획)</th><th>출력인원<br>(명)</th><th>장비 사양 및 대수</th><th>작업 여부</th><th>비고 (미실시 사유 등)</th><th style="border:0;background:none"></th></tr></thead><tbody id="bd"></tbody><tfoot id="tf"></tfoot></table><div id="empty" style="display:none"></div></div>
+<div id="foot"><button id="badd">+ 계획 외 작업 추가</button><span>작업내용은 주간공정표의 「계획」에서 자동으로 가져옵니다. 인원·장비·작업 여부는 입력 즉시 모두에게 공유됩니다.</span></div>
+<script>
+var SYNC={"url": "https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app"},ROOT=SYNC?SYNC.url:"",$=function(i){return document.getElementById(i)};
+var CFG=null,E={},HOL={},DAY={},DATE,ES=null,WD="일월화수목금토";
+function pad(n){return(n<10?"0":"")+n}
+function iso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function pd(s){var a=s.split("-");return new Date(+a[0],a[1]-1,+a[2])}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function one(s){return String(s||"").replace(/\s*\n\s*/g," ").replace(/\s+/g," ").trim()}
+function trade(r){if(r.a==="토목공사")return["토목",one(r.d)+(r.e?" "+one(r.e):"")];
+ if(!r.k)return["공통",one(r.d)];var d=one(r.d);
+ var g=/철골/.test(d)?"철골":/데크/.test(d)?"데크":/콘크리트|골조/.test(d)?"골조":d.replace(/공사$/,"");return[g,one(r.e)||d]}
+function zones(t){var m=String(t||"").match(/\d(?:-\d)?구역/g)||[],o=[];m.forEach(function(z){if(o.indexOf(z)<0)o.push(z)});return o.join(", ")}
+function list(){var out=[];if(!CFG)return out;
+ (CFG.w||[]).forEach(function(r){if(r.k==="실행")return;var tr=trade(r),xs=[];
+  for(var id in E){var v=E[id];if(!v||v.w!==r.id||!v.s)continue;if(v.s<=DATE&&DATE<=(v.e||v.s))xs.push({id:id,v:v})}
+  xs.sort(function(a,b){return(a.v.lw||0)-(b.v.lw||0)||(a.v.s<b.v.s?-1:1)});
+  xs.forEach(function(x){var t=one(x.v.t);out.push({id:x.id,g:tr[0],d:tr[1],z:zones(t),t:t||"(내용 미기재)",c:x.v.c,s:x.v.s,e:x.v.e||x.v.s})})});
+ Object.keys(DAY).sort().forEach(function(id){var y=DAY[id];if(y&&y.x)out.push({id:id,x:1,g:y.g||"",d:y.d||"",z:y.z||"",t:y.t||""})});
+ return out}
+function md(s){var d=pd(s);return(d.getMonth()+1)+"/"+d.getDate()}
+var defer=false;
+function render(){var ae=document.activeElement;if(ae&&ae.tagName==="INPUT"&&ae.closest&&ae.closest("#bd")){defer=true;return}defer=false;
+ var d=pd(DATE),hol=d.getDay()===0||HOL[DATE];$("dlab").textContent=d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+WD[d.getDay()]+")"+(HOL[DATE]?" 휴일":"");$("dlab").className=hol?"hol":"";$("dp").value=DATE;
+ var L=list(),h="",np=0,n1=0,n2=0,tp=0,cnt={};L.forEach(function(a){cnt[a.g]=(cnt[a.g]||0)+1});var seen={};
+ L.forEach(function(a){var y=DAY[a.id]||{},k=y.k||0;if(!a.x)np++;if(k===1)n1++;if(k===2)n2++;tp+=+y.p||0;
+  h+='<tr data-id="'+esc(a.id)+'" class="'+(a.x?"x ":"")+(k?"d"+k:"")+'">';
+  if(a.x)h+='<td class="g"><input data-f="g" value="'+esc(a.g)+'" placeholder="공종" style="text-align:center;font-weight:700"></td><td class="c"><input data-f="d" class="n" value="'+esc(a.d)+'" placeholder="세부"></td><td class="c"><input data-f="z" class="n" value="'+esc(a.z)+'" placeholder="구역"></td><td class="t"><input data-f="t" value="'+esc(a.t)+'" placeholder="계획 외 작업내용 입력"></td>';
+  else{if(!seen[a.g]){seen[a.g]=1;h+='<td class="g" rowspan="'+cnt[a.g]+'">'+esc(a.g)+'</td>'}
+   h+='<td class="c">'+esc(a.d)+'</td><td class="c">'+esc(a.z)+'</td><td class="t">'+(a.c?'<i style="background:#'+esc(a.c)+'"></i>':"")+esc(a.t)+(a.e>a.s?'<small>'+md(a.s)+"~"+md(a.e)+'</small>':"")+'</td>'}
+  h+='<td><input data-f="p" class="n" inputmode="numeric" value="'+esc(y.p==null?"":y.p)+'"></td><td><input data-f="q" value="'+esc(y.q||"")+'" placeholder="예) 굴착기 0.6W 2대"></td>'
+   +'<td class="k"><button data-k="1" class="'+(k===1?"on1":"")+'">실시</button><button data-k="2" class="'+(k===2?"on2":"")+'">미실시</button></td>'
+   +'<td><input data-f="n" value="'+esc(y.n||"")+'"></td><td class="del">'+(a.x?'<button data-del="1" title="삭제">✕</button>':"")+'</td></tr>'});
+ /* extra rows break rowspan grouping only for planned rows; x rows have own cells */
+ $("bd").innerHTML=h;$("tb").style.display=L.length?"":"none";$("empty").style.display=L.length?"none":"";
+ $("empty").textContent=CFG?(hol?"휴일입니다. ":"")+"이 날짜에 주간공정표 계획이 없습니다.":"불러오는 중…";
+ $("tf").innerHTML=L.length?'<tr><td colspan="4">합 계</td><td>'+tp+'</td><td colspan="3" style="border-right:1px solid #999"></td></tr>':"";
+ var un=L.length-n1-n2;$("sum").innerHTML='<span>계획 작업 <b>'+np+'</b>건'+(L.length>np?' · 계획 외 <b>'+(L.length-np)+'</b>건':"")+'</span><span class="ok">실시 <b>'+n1+'</b></span><span class="no">미실시 <b>'+n2+'</b></span><span class="un">미확인 <b>'+un+'</b></span><span>총 출력인원 <b>'+tp+'</b>명</span>'+(L.length&&!un?'<span>'+(n2?'<b class="no">계획 대비 '+n2+'건 미실시</b>':'<b class="ok">계획대로 전부 실시</b>')+'</span>':"")}
+function setSt(t,off){$("st").textContent=t;$("st").className=off?"off":""}
+function save(id,o){var y=DAY[id]||(DAY[id]={});for(var f in o){if(o[f]===null)delete y[f];else y[f]=o[f]}
+ fetch(ROOT+"/steel-status/daily/"+DATE+"/"+id+".json",{method:"PATCH",body:JSON.stringify(o)}).then(function(r){if(!r.ok)throw 0;setSt("● 저장됨")}).catch(function(){setSt("저장 실패 – 네트워크 확인",1)})}
+function apply(tgt,path,data,patch){var p=path.split("/").filter(Boolean);if(!p.length){if(patch){for(var k in data||{})apply(tgt,"/"+k,data[k])}else{for(var k in tgt)delete tgt[k];for(var k in data||{})tgt[k]=data[k]}return}
+ var o=tgt;for(var i=0;i<p.length-1;i++){if(typeof o[p[i]]!=="object"||!o[p[i]])o[p[i]]={};o=o[p[i]]}
+ var last=p[p.length-1];if(patch){if(typeof o[last]!=="object"||!o[last])o[last]={};for(var k in data||{}){if(data[k]===null)delete o[last][k];else o[last][k]=data[k]}}else if(data===null)delete o[last];else o[last]=data}
+function sse(url,tgt,cb){var es=new EventSource(url);function h(patch){return function(ev){var m=JSON.parse(ev.data);apply(tgt,m.path,m.data,patch);cb()}}
+ es.addEventListener("put",h(false));es.addEventListener("patch",h(true));es.onopen=function(){setSt("● 실시간 공유 중")};es.onerror=function(){setSt("연결 끊김 – 재연결 중",1)};return es}
+function go(ds){DATE=ds;if(ES)ES.close();DAY={};defer=false;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();render();
+ ES=sse(ROOT+"/steel-status/daily/"+DATE+".json",DAY,render);try{history.replaceState(null,"","#"+DATE)}catch(e){}}
+function shift(n){var d=pd(DATE);d.setDate(d.getDate()+n);go(iso(d))}
+$("bp").onclick=function(){shift(-1)};$("bn").onclick=function(){shift(1)};$("bt").onclick=function(){go(iso(new Date()))};
+$("dp").onchange=function(){if(this.value)go(this.value)};$("bpr").onclick=function(){print()};
+$("badd").onclick=function(){var id="x"+Date.now().toString(36);save(id,{x:1,g:"",t:""});render();var r=document.querySelector('tr[data-id="'+id+'"] input');if(r)r.focus()};
+$("bd").addEventListener("change",function(ev){var t=ev.target,tr=t.closest("tr");if(!tr||!t.dataset.f)return;var f=t.dataset.f,v=t.value.trim(),o={};
+ if(f==="p"){v=v.replace(/[^\d.]/g,"");o.p=v===""?null:+v}else o[f]=v===""&&"gdzt".indexOf(f)<0?null:v;save(tr.dataset.id,o)});
+$("bd").addEventListener("focusout",function(){setTimeout(function(){render()},0)});
+$("bd").addEventListener("keydown",function(ev){if(ev.key!=="Enter")return;var t=ev.target;if(!t.dataset.f)return;var tr=t.closest("tr").nextElementSibling;var n=tr&&tr.querySelector('input[data-f="'+t.dataset.f+'"]');if(n)n.focus();else t.blur()});
+$("bd").addEventListener("click",function(ev){var b=ev.target.closest("button");if(!b)return;var tr=b.closest("tr"),id=tr.dataset.id;
+ if(b.dataset.del){if(!confirm("이 계획 외 작업을 삭제할까요?"))return;delete DAY[id];fetch(ROOT+"/steel-status/daily/"+DATE+"/"+id+".json",{method:"DELETE"});render();return}
+ var k=+b.dataset.k,cur=(DAY[id]||{}).k||0;save(id,{k:cur===k?null:k});render()});
+function loadLib(){if(window.ExcelJS)return Promise.resolve();return new Promise(function(ok,no){var s=document.createElement("script");s.src="exceljs.min.js";s.onload=ok;s.onerror=function(){no(new Error("lib"))};document.head.appendChild(s)})}
+function xbuf(){var wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("일일작업",{pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2}}});
+ var d=pd(DATE),L=list(),W=[9,17,12,50,10,28,11,30];ws.columns=W.map(function(w){return{width:w}});
+ var thin={style:"thin",color:{argb:"FF000000"}},bd={top:thin,left:thin,bottom:thin,right:thin};
+ ws.mergeCells("A1:H1");var c=ws.getCell("A1");c.value="일 일 작 업  예 정 사 항";c.font={name:"맑은 고딕",size:18,bold:true};c.alignment={horizontal:"center",vertical:"middle"};ws.getRow(1).height=34;
+ ws.mergeCells("A2:D2");ws.getCell("A2").value="현장명 : 상봉 센트럴 아이파크";ws.mergeCells("E2:H2");c=ws.getCell("E2");c.value=d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+WD[d.getDay()]+")";c.alignment={horizontal:"right"};
+ ws.getCell("A2").font=c.font={name:"맑은 고딕",size:11,bold:true};ws.getRow(2).height=20;
+ var H=["공종","세부공종","구역","작업내용","출력인원\n(명)","장비 사양 및 대수","작업 여부","비고"],r=ws.getRow(3);r.height=32;
+ H.forEach(function(t,i){var c=r.getCell(i+1);c.value=t;c.font={name:"맑은 고딕",size:10,bold:true};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD9E1F2"}};c.border=bd;c.alignment={horizontal:"center",vertical:"middle",wrapText:true}});
+ var n=4,g0=null,gs=4,tp=0;function mg(){if(g0!==null&&n-1>gs)ws.mergeCells(gs,1,n-1,1)}
+ L.forEach(function(a){var y=DAY[a.id]||{},k=y.k||0;if(a.g!==g0||a.x){mg();g0=a.x?null:a.g;gs=n}tp+=+y.p||0;
+  var v=[a.g,a.d,a.z,a.t+(a.x?" (계획 외)":""),y.p==null?"":+y.p,y.q||"",k===1?"실시":k===2?"미실시":"",y.n||""],r=ws.getRow(n);r.height=Math.max(22,Math.ceil(String(v[3]).length/38)*16+6);
+  v.forEach(function(t,i){var c=r.getCell(i+1);c.value=t;c.border=bd;c.font={name:"맑은 고딕",size:10,bold:i===0||i===6,color:i===6?{argb:k===2?"FFCF222E":"FF1A7F37"}:undefined};c.alignment={horizontal:i===3||i===5||i===7?"left":"center",vertical:"middle",wrapText:true,indent:i===3||i===5||i===7?1:0}});n++});mg();
+ var r=ws.getRow(n);r.height=24;ws.mergeCells(n,1,n,4);for(var i=1;i<=8;i++){var c=r.getCell(i);c.border=bd;c.font={name:"맑은 고딕",size:10,bold:true};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF2F2F2"}};c.alignment={horizontal:"center",vertical:"middle"}}
+ r.getCell(1).value="합 계";r.getCell(5).value=tp;return wb.xlsx.writeBuffer()}
+$("bx").onclick=function(){loadLib().then(xbuf).then(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([b],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download="일일작업예정사항_"+DATE.replace(/-/g,"").slice(2)+".xlsx";document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500)}).catch(function(e){alert("엑셀 내보내기 실패: "+e.message)})};
+function start(){var h=location.hash.slice(1);DATE=/^\d{4}-\d\d-\d\d$/.test(h)?h:iso(new Date());
+ fetch(ROOT+"/steel-status/sched/cfg.json").then(function(r){return r.json()}).then(function(c){CFG=typeof c==="string"?JSON.parse(c):c||{w:[]};render()}).catch(function(){setSt("공정표를 불러오지 못했습니다",1)});
+ sse(ROOT+"/steel-status/sched/e.json",E,render);sse(ROOT+"/steel-status/sched/hol.json",HOL,render);go(DATE)}
+window.DL={list:list,xbuf:function(){return loadLib().then(xbuf)},go:go,day:function(){return DAY}};
+start();
+</script></body></html>
