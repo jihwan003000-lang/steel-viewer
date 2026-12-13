@@ -138,15 +138,15 @@ var ACT=null;
 function setp(p,v){var old=getp(p);if(JSON.stringify(old)===JSON.stringify(v===undefined?null:v))return;old=old==null?null:JSON.parse(JSON.stringify(old));setl(p,v==null?null:JSON.parse(JSON.stringify(v)));PEND[p]=1;if(ACT)ACT.push({p:p,o:old})}
 function act(fn,noRender){ACT=[];try{fn()}finally{var a=ACT;ACT=null;if(a.length){UNDO.push(a);if(UNDO.length>80)UNDO.shift()}}persist();flush();if(!noRender)render()}
 function undo(){var a=UNDO.pop();if(!a){toast("되돌릴 내용이 없습니다");return}closePop();for(var i=a.length-1;i>=0;i--){setl(a[i].p,a[i].o);PEND[a[i].p]=1}persist();flush();render()}
-function persist(){try{ls("d",JSON.stringify({cfg:D.cfg,e:D.e,hol:D.hol,nw:D.nw,nm:D.nm,auto:D.auto}));ls("p",JSON.stringify(Object.keys(PEND)))}catch(e){}}
+function persist(){try{ls("d",JSON.stringify({cfg:D.cfg,e:D.e,hol:D.hol,nw:D.nw,nm:D.nm,auto:D.auto,auto2:D.auto2}));ls("p",JSON.stringify(Object.keys(PEND)))}catch(e){}}
 function badge(){var e=$("sync"),n=Object.keys(PEND).length;if(!BASE){e.textContent="● 이 기기에만 저장";e.style.color="#888";return}if(online===null){e.textContent="● 연결 중…";e.style.color="#666"}else if(online){e.textContent=n?"● 저장 중…":"● 실시간 공유 중";e.style.color="#1f7a45"}else{e.textContent="● 연결 안 됨 · 이 기기에 임시 저장"+(n?" ("+n+"건)":"");e.style.color="#c0392b"}}
 function flush(){badge();if(!BASE||flushing)return;var ks=Object.keys(PEND);if(!ks.length)return;if(!loaded)return;flushing=true;var body={},snap={};ks.forEach(function(p){var v=getp(p);snap[p]=JSON.stringify(v);body[p]=wire(p,v)});
  fetch(BASE+".json",{method:"PATCH",body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw 0;online=true;ks.forEach(function(p){if(JSON.stringify(getp(p))===snap[p])delete PEND[p]});flushing=false;persist();badge();if(Object.keys(PEND).length)flush()}).catch(function(){flushing=false;online=false;badge();setTimeout(flush,8000)})}
 function applyRemote(path,data,patch){var p=path.replace(/^\/+|\/+$/g,"");
- function put(pp,v){if(pp===""){["cfg","e","hol","nw","nm","auto"].forEach(function(k){put(k,v&&v[k]!==undefined?v[k]:null)});return}
-  var top=pp.split("/")[0];if(["cfg","e","hol","nw","nm","auto"].indexOf(top)<0)return;
+ function put(pp,v){if(pp===""){["cfg","e","hol","nw","nm","auto","auto2"].forEach(function(k){put(k,v&&v[k]!==undefined?v[k]:null)});return}
+  var top=pp.split("/")[0];if(["cfg","e","hol","nw","nm","auto","auto2"].indexOf(top)<0)return;
   for(var q in PEND)if(q===pp||q.indexOf(pp+"/")===0||pp.indexOf(q+"/")===0){if(q===pp||pp.indexOf(q+"/")===0)return;/* child pending: merge below */}
-  if(pp==="cfg"||pp==="auto"){try{v=typeof v=="string"?JSON.parse(v):v}catch(e){v=null}if(pp==="cfg"&&!v)v={w:[],m:[]}}
+  if(pp==="cfg"||pp==="auto"||pp==="auto2"){try{v=typeof v=="string"?JSON.parse(v):v}catch(e){v=null}if(pp==="cfg"&&!v)v={w:[],m:[]}}
   if((pp==="e"||pp==="hol"||pp==="nw"||pp==="nm")&&v==null)v={};
   var keep={};for(var q2 in PEND)if(q2.indexOf(pp+"/")===0)keep[q2]=getp(q2);
   setl(pp,v);for(var q3 in keep)setl(q3,keep[q3])}
@@ -162,7 +162,7 @@ function rowById(v,id){var R=rows(v);for(var i=0;i<R.length;i++)if(R[i].id===id)
 function rlabel(r){return[r.a,r.d,r.e,r.k].filter(Boolean).join(" › ").replace(/\n/g," ")}
 function days(){var out=[],s,e;if(VIEW==="w"){s=addD(WID,-7);e=addD(WID,13)}else{var a,b;if(MR==="all"){a=YM;b=YM;for(var k in D.e){var x=D.e[k];if(!x.m)continue;var m1=x.s.slice(0,7),m2=(x.e||x.s).slice(0,7);if(m1<a)a=m1;if(m2>b)b=m2}}else{a=addM(YM,-1);b=addM(YM,+MR-2)}s=a+"-01";e=addD(addM(b,1)+"-01",-1)}
  for(var d=s;d<=e;d=addD(d,1))out.push(d);return out}
-function autoBars(kind){var A=D.auto;if(!A||!A[kind])return[];var out=[];
+function autoBars(kind){var A=D.auto2||D.auto;if(!A||!A[kind])return[];var out=[];
  if(kind==="conc"){A.conc.forEach(function(c){out.push({s:c[0],e:c[0],c:"FF0000",t:VIEW==="m"?(c[1]?c[1]+" ":"")+"타설 "+(c[4]||c[3])+"㎥":(c[1]?c[1]+" ":"")+(c[2]?c[2]+" ":"")+"타설 / "+(c[4]||c[3])+"㎥",au:1,k:"conc",z:null,ds:[c[0]]})});return out}
  var G={},FL={},md=function(d){return(+d.slice(5,7))+"/"+(+d.slice(8))};A[kind].forEach(function(r){var k=r[1]+"|"+r[2];(G[k]||(G[k]=[])).push(r);FL[r[2]]=1});var mf=Object.keys(FL).length>1;
  Object.keys(G).sort(function(x,y){return x.localeCompare(y,"ko",{numeric:true})}).forEach(function(k){var L=G[k].map(function(r){return{s:r[5]&&r[5]<r[0]?r[5]:r[0],e:r[0],r:r}}).sort(function(x,y){return x.s<y.s?-1:x.s>y.s?1:0}),cur=null;
@@ -184,6 +184,7 @@ function spans(R){var n=R.length,S=[],i,j;
   var p=i;while(p<=j){var q=p;if(S[p].t===3)while(q+1<=j&&S[q+1].t===3&&R[q+1].d===R[p].d&&R[q+1].k!=="계획")q++;else if(S[p].t===4)while(q+1<=j&&S[q+1].t===4&&R[q+1].d===R[p].d)q++;S[p].d=q-p+1;
    if(S[p].t===4){var u=p;while(u<=q){var w=u;while(w+1<=q&&R[w+1].e===R[u].e&&R[w+1].k!=="계획")w++;S[u].e=w-u+1;u=w+1}}p=q+1}
   i=j+1}return S}
+function sunMask(a,z){var n=z-a+1,st=[],any=false;for(var i=a;i<=z;i++){var su=i%7===0,x0=((i-a)/n*100).toFixed(3)+"%",x1=((i-a+1)/n*100).toFixed(3)+"%";if(su)any=true;st.push((su?"transparent ":"#000 ")+x0+" "+x1)}if(!any)return"";var g="linear-gradient(90deg,"+st.join(",")+")";return";-webkit-mask-image:"+g+";mask-image:"+g}
 /* ---------- render ---------- */
 var M=null;
 function render(){if(!WID)return;M=model();var N=M.N,dy=M.days,mo=VIEW==="m",dw=mo?(N>200?14:18):62,i,h,l=wlab(WID),td=today();
@@ -208,7 +209,7 @@ function render(){if(!WID)return;M=model();var N=M.N,dy=M.days,mo=VIEW==="m",dw=
    if(r.k)h+="<td class='k'>"+(r.auto?"<span class='au' title='3D 모델에서 입력한 실적이 자동으로 표시되는 행'>3D</span>":"")+esc(r.k)+"<span class='lb'><b data-la='1' title='줄 추가'>+</b><b data-la='-1' title='줄 삭제'>−</b></span></td>"}
   var gh=b.nl*LH+(r.k?SPH:2);h+="<td class='g' colspan="+N+"><div class='grid' data-r='"+r.id+"' style='height:"+gh+"px'>";
   b.x.forEach(function(e){h+="<div class='en"+(e.au?" au":"")+(e.lk?" lk":"")+(e.cl?" cl":"")+(SEL===e.id&&e.id?" sel":"")+"' "+(e.id?"data-x='"+e.id+"'":"data-au='"+e.au+"'")+" style='left:"+(e.s/N*100)+"%;width:"+((e.e-e.s+1)/N*100)+"%;top:"+(e.l*LH)+"px'>";
-   if(e.bar)h+="<div class='br' style='background:#"+e.c+"'>"+(e.au?"":"<i class='l'></i><i class='r'></i>")+"</div>";if(e.t)h+="<span class='tx'"+(e.au?" title='3D 모델 실적 (자동) · 클릭하면 3D 모델에서 그날 시공분을 봅니다'":"")+">"+(t===0&&!e.bar?"▼ ":"")+esc(e.t)+"</span>";h+="</div>"});
+   if(e.bar)h+="<div class='br' style='background:#"+e.c+(!mo&&r.k==="실행"?sunMask(e.s,e.e):"")+"'>"+(e.au?"":"<i class='l'></i><i class='r'></i>")+"</div>";if(e.t)h+="<span class='tx'"+(e.au?" title='3D 모델 실적 (자동) · 클릭하면 3D 모델에서 그날 시공분을 봅니다'":"")+">"+(t===0&&!e.bar?"▼ ":"")+esc(e.t)+"</span>";h+="</div>"});
   h+="</div></td><td class='nt' contenteditable='plaintext-only' data-n='"+r.id+"'>"+esc(b.n||"")+"</td></tr>"});
  var tb=$("tb");tb.className=mo?"mo":"";tb.style.width=(W_L[0]+W_L[1]+W_L[2]+W_L[3]+N*dw+W_N)+"px";tb.innerHTML=h+"</tbody>";
  /* grid background: day lines, shaded days, today */
@@ -319,7 +320,7 @@ function xSheet(wb,Mo,view,img){var mo=view==="m",N=Mo.N,dy=Mo.days,LC=mo?{a:[1,
    if(rw.k)lab(ra,LC.k[0],rb,LC.k[1],rw.k,fs.k,{t:tk,l:"thin",r:"thin",b:bk})}
   var tt=rw.k?tk:"thin",bb=rw.k?bk:"thin";lab(ra,NC,rb,NC,b.n||null,fs.n,{t:tt,l:"thin",r:"medium",b:bb},{horizontal:"left",vertical:"middle",wrapText:true},null,cream);
   for(var rr=ra;rr<=rb;rr++)for(var d=0;d<N;d++){var c=ws.getCell(rr,C0+d),g=pd(dy[d]).getDay(),ws0=mo?dy[d].slice(8)==="01":g===0,we=mo?false:g===6;c.font=F(fs.tx);c.alignment={horizontal:"left",vertical:"middle"};c.fill=fill(ms?"FFF2CC":g===0||D.hol[dy[d]]?shade:"FFFFFF");bd(rr,C0+d,{left:ws0?"thin":"hair",right:we?"thin":"hair",top:rr===ra?tt:null,bottom:rr===rb?bb:null})}
-  b.x.forEach(function(e){var tr=ra+e.l*LR.length;if(tr>rb)return;if(e.t){var c=ws.getCell(tr,C0+e.s);c.value=(ms&&!e.bar?"▼ ":"")+e.t;if(ms){c.font=F(16)}}if(e.bar)for(var d=e.s;d<=e.e;d++)ws.getCell(tr+1,C0+d).fill=fill(e.c)})});
+  b.x.forEach(function(e){var tr=ra+e.l*LR.length;if(tr>rb)return;if(e.t){var c=ws.getCell(tr,C0+e.s);c.value=(ms&&!e.bar?"▼ ":"")+e.t;if(ms){c.font=F(16)}}if(e.bar)for(var d=e.s;d<=e.e;d++){if(!mo&&rw.k==="실행"&&pd(dy[d]).getDay()===0)continue;ws.getCell(tr+1,C0+d).fill=fill(e.c)}})});
  var colL=function(n){var s="";while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
  if(!mo){ws.getRow(last+1).height=162;ws.getRow(last+2).height=162;ws.mergeCells(last+1,1,last+2,NC);box(last+1,1,last+2,NC,{t:"medium",l:"medium",r:"medium",b:"medium"});last+=2}else box(last,1,last,NC,{b:"medium"});
  ws.pageSetup.printArea="A2:"+colL(NC)+last;ws.pageSetup.printTitlesRow="2:"+HR;
