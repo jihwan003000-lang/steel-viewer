@@ -166,7 +166,7 @@ function autoBars(kind){var A=D.auto;if(!A||!A[kind])return[];var out=[];
  if(kind==="conc"){A.conc.forEach(function(c){out.push({s:c[0],e:c[0],c:"FF0000",t:VIEW==="m"?(c[1]?c[1]+" ":"")+"타설 "+(c[4]||c[3])+"㎥":(c[1]?c[1]+" ":"")+(c[2]?c[2]+" ":"")+"타설 / "+(c[4]||c[3])+"㎥",au:1})});return out}
  var G={},FL={},md=function(d){return(+d.slice(5,7))+"/"+(+d.slice(8))};A[kind].forEach(function(r){var k=r[1]+"|"+r[2];(G[k]||(G[k]=[])).push(r);FL[r[2]]=1});var mf=Object.keys(FL).length>1;
  Object.keys(G).sort(function(x,y){return x.localeCompare(y,"ko",{numeric:true})}).forEach(function(k){var L=G[k].slice().sort(function(x,y){return x[0]<y[0]?-1:1}),cur=null;
-  function done(){if(!cur)return;var per=cur.s===cur.e?md(cur.s):md(cur.s)+"~"+md(cur.e);out.push({s:cur.s,e:cur.e,c:"FF0000",au:1,t:(cur.z?cur.z+" ":"")+(mf&&cur.f?cur.f+" ":"")+(kind==="steel"?"철골설치 "+per+" "+cur.n+"EA":"데크판개 "+per+" "+Math.round(cur.w).toLocaleString()+"㎡")});cur=null}
+  function done(){if(!cur)return;var per=cur.s===cur.e?md(cur.s):md(cur.s)+"~"+md(cur.e);out.push({s:cur.s,e:cur.e,c:"FF0000",au:1,t:(cur.z?cur.z+" ":"")+(mf&&cur.f?cur.f+" ":"")+(kind==="steel"?"철골설치 "+cur.n+"EA":"데크판개 "+Math.round(cur.w).toLocaleString()+"㎡")});cur=null}
   L.forEach(function(r){if(cur){var work=0;for(var d=addD(cur.e,1);d<r[0];d=addD(d,1))if(!isHol(d))work++;if(work<=5){cur.e=r[0];cur.n+=r[3];cur.w+=r[4];return}done()}cur={s:r[0],e:r[0],z:r[1],f:r[2],n:r[3],w:r[4]}});done()});
  return out}
 function model(){var dy=days(),N=dy.length,ix={};dy.forEach(function(d,i){ix[d]=i});var s0=dy[0],e0=dy[N-1],R=rows(),by={},pk=VIEW==="w"?WID:YM,NT=D["n"+VIEW]||{},pks=Object.keys(NT).filter(function(k){return k<=pk}).sort();
