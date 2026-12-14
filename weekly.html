@@ -244,6 +244,8 @@ function drawImg(){var k=$("kp"),p=imgPos();if(!p){k.style.display="none";return
 /* ---------- editing ---------- */
 function other(){return VIEW==="m"?"w":"m"}var VS=["w","m","y"];
 function linkOf(r){if(VIEW==="w")return r.m&&rowById("m",r.m)?r.m:"";var R=rows("w");for(var i=0;i<R.length;i++)if(R[i].m===r.id&&R[i].k===r.k)return R[i].id;for(i=0;i<R.length;i++)if(R[i].m===r.id)return R[i].id;return""}
+function bumpW(id){if(VIEW!=="w")return;function xe(x){var t=x.t||"",px=8;for(var i=0;i<t.length;i++)px+=t.charCodeAt(i)>255?11.8:11.8*.58;var a=addD(x.s,Math.ceil(px/62)-1),b=x.e||x.s;return t&&a>b?a:b}
+ var q=[id],g=0;while(q.length&&g++<300){var cid=q.shift(),a=D.e[cid];if(!a||!a.w)continue;var ae=xe(a),l=a.lw|0;for(var k in D.e){var x=D.e[k];if(k===cid||x.w!==a.w||(x.lw|0)!==l)continue;if(x.s<=ae&&xe(x)>=a.s){var n=JSON.parse(JSON.stringify(x));n.lw=l+1;setp("e/"+k,n);q.push(k)}}}}
 function freeLane(v,rowId,s,e,skip){var used={};for(var id in D.e){if(id===skip)continue;var x=D.e[id];if(x[v]!==rowId)continue;var xe=x.e||x.s;if(xe<s||x.s>e)continue;used[x["l"+v]|0]=1}var l=0;while(used[l])l++;return l}
 function defCol(r){if(r.k==="실행")return"FF0000";var c={},id;for(id in D.e){var e=D.e[id];if(e[VIEW]===r.id&&e.c)c[e.c]=(c[e.c]||0)+1}var k=Object.keys(c).sort(function(x,y){return c[y]-c[x]})[0];if(k)return k;return/토목|가설/.test(r.a)?"0070C0":/철골/.test(r.d+r.a)?"7030A0":"002060"}
 function closePop(){$("pop").style.display="none";SEL=null;var s=document.querySelector(".selbox");s&&s.remove();document.querySelectorAll(".en.sel").forEach(function(e){e.classList.remove("sel")})}
@@ -255,7 +257,7 @@ function openPop(rowId,id,init,px,py){var r=rowById(VIEW,rowId),e=id?D.e[id]:ini
  function ok(){var s=$("ps").value||e.s,en=$("pe").value||s,t=$("pt").value.trim(),bb=$("pb").checked,o2=$("po2").value;if(en<s){var x=s;s=en;en=x}if(!t&&!bb){closePop();return}
   var n={s:s};if(bb){n.e=en;n.c=cc}if(t)n.t=t;n[VIEW]=rowId;n["l"+VIEW]=e["l"+VIEW]|0;var nid=id||rid("e");VS.forEach(function(v){if(v!==VIEW&&v!==ov&&e[v]){n[v]=e[v];n["l"+v]=e["l"+v]|0}});
   if(o2){n[ov]=o2;n["l"+ov]=(!isNew&&e[ov]===o2&&e.s===s&&(e.e||e.s)===(bb?en:s))?e["l"+ov]|0:freeLane(ov,o2,s,bb?en:s,nid)}
-  closePop();act(function(){setp("e/"+nid,n)})}
+  closePop();act(function(){setp("e/"+nid,n);bumpW(nid)})}
  $("po").onclick=ok;$("pc").onclick=closePop;if(!isNew)$("pd").onclick=function(){closePop();var oth=VS.filter(function(v){return v!==VIEW&&e[v]}).length;act(function(){if(oth&&confirm("다른 공정표에도 표시된 작업입니다.\n[확인] 모든 표에서 삭제   [취소] 이 표에서만 빼기")){setp("e/"+id,null)}else if(oth){var n=JSON.parse(JSON.stringify(e));delete n[VIEW];delete n["l"+VIEW];setp("e/"+id,n)}else setp("e/"+id,null)})};
  $("pt").onkeydown=function(ev){if(ev.key==="Enter")ok();if(ev.key==="Escape")closePop()};if(!("ontouchstart"in window))$("pt").focus()}
 function gpos(g,ev){var r=g.getBoundingClientRect(),N=M.N,d=Math.max(0,Math.min(N-1,Math.floor((ev.clientX-r.left)/r.width*N))),sc=r.height/g.offsetHeight,l=Math.max(0,Math.floor((ev.clientY-r.top)/sc/LH));return{d:d,l:l}}
@@ -272,7 +274,7 @@ window.addEventListener("pointermove",function(ev){if(!DR)return;var g=DR.g,N=M.
   if(n.s!==o.s||n.e!==o.e||n.l!==(o["l"+VIEW]|0))DR.moved=true;var d0=M.days[0],a=Math.max(0,dif(d0,n.s)),z=Math.min(N-1,dif(d0,n.e));DR.el.style.left=(a/N*100)+"%";DR.el.style.width=((z-a+1)/N*100)+"%";DR.el.style.top=((n.vl==null?DR.dl:n.vl)*LH)+"px"}});
 window.addEventListener("pointerup",function(ev){if(!DR)return;var d=DR;DR=null;
  if(d.k==="new"){if(ev.pointerType==="touch"&&Math.abs(ev.clientY-d.y)>12&&d.p0.d===d.p1.d){closePop();return}var s=Math.min(d.p0.d,d.p1.d),e=Math.max(d.p0.d,d.p1.d),g=d.g,N=M.N,bx=g.querySelector(".selbox");if(!bx){bx=document.createElement("div");bx.className="selbox";g.appendChild(bx);bx.style.left=(s/N*100)+"%";bx.style.width=(100/N)+"%";bx.style.top=(d.p0.l*LH)+"px"}var o={s:M.days[s],e:M.days[e]};o["l"+VIEW]=d.p0.l;openPop(d.rowId,null,o,ev.clientX,ev.clientY)}
- else if(d.moved&&d.n){var n=JSON.parse(JSON.stringify(d.o));n.s=d.n.s;n.e=d.n.e;n["l"+VIEW]=d.n.l;VS.forEach(function(ov){if(ov!==VIEW&&n[ov]&&(n.s!==d.o.s||n.e!==d.o.e))n["l"+ov]=freeLane(ov,n[ov],n.s,n.e,d.id)});act(function(){setp("e/"+d.id,n)})}
+ else if(d.moved&&d.n){var n=JSON.parse(JSON.stringify(d.o));n.s=d.n.s;n.e=d.n.e;n["l"+VIEW]=d.n.l;VS.forEach(function(ov){if(ov!==VIEW&&n[ov]&&(n.s!==d.o.s||n.e!==d.o.e))n["l"+ov]=freeLane(ov,n[ov],n.s,n.e,d.id)});act(function(){setp("e/"+d.id,n);bumpW(d.id)})}
  else{SEL=d.id;d.el.classList.add("sel");openPop(d.rowId,d.id,null,ev.clientX,ev.clientY)}});
 window.addEventListener("pointercancel",function(){if(DR){DR=null;render()}});
 $("tb").addEventListener("click",function(ev){var t=ev.target;if(t.dataset.la){var id=t.closest("tr").dataset.r,R=JSON.parse(JSON.stringify(D.cfg)),r=null,n=+t.dataset.la;R[VIEW].forEach(function(x){if(x.id===id)r=x});if(!r)return;if(n<0){if((r.nl||1)<=1){toast("더 줄일 수 없습니다");return}var use=false;for(var k in D.e)if(D.e[k][VIEW]===id&&(D.e[k]["l"+VIEW]|0)>=r.nl-1)use=true;if(use){toast("마지막 줄에 내용이 있어 삭제할 수 없습니다");return}}r.nl=(r.nl||1)+n;act(function(){setp("cfg",R)});return}
