@@ -98,7 +98,6 @@ tr.hid .grid{opacity:.45}
 <span id="sync"></span>
 <button id="bzoom">화면 맞춤</button>
 <button id="bfs">⛶ 전체화면</button>
-<button id="bprint">인쇄</button>
 <button id="bx1" class="pri">엑셀 내보내기</button>
 <a class="bt" id="bold" href="weekly-old.html" target="_blank" rel="noopener" title="엑셀에서 옮긴 이전 44개 주차 원본">이전 주차 보관본</a>
 </div>
@@ -373,7 +372,7 @@ $("kj").src=window.__KJ__&&window.__KJ__.length>50?window.__KJ__:"";if(!$("kj").
 $("vw").onclick=function(){setView("w")};$("vm").onclick=function(){setView("m")};$("vy").onclick=function(){setView("y");toToday()};
 $("bprev").onclick=function(){closePop();if(VIEW==="w")WID=addD(WID,-7);else YM=addM(YM,-1);render()};$("bnext").onclick=function(){closePop();if(VIEW==="w")WID=addD(WID,7);else YM=addM(YM,1);render()};
 $("btoday").onclick=function(){closePop();WID=sunOf(new Date);YM=today().slice(0,7);render();toToday()};$("psel").onchange=function(){closePop();if(VIEW==="w")WID=this.value;else YM=this.value;render()};$("rsel").onchange=function(){MR=this.value;render()};
-$("brow").onclick=rowsDlg;$("bimg").onclick=imgDlg;$("bundo").onclick=undo;$("bhid").onclick=function(){showHid=!showHid;render()};$("bzoom").onclick=function(){fit=!fit;zoomFit();drawImg();toToday()};$("bprint").onclick=function(){closePop();window.print()};
+$("brow").onclick=rowsDlg;$("bimg").onclick=imgDlg;$("bundo").onclick=undo;$("bhid").onclick=function(){showHid=!showHid;render()};$("bzoom").onclick=function(){fit=!fit;zoomFit();drawImg();toToday()};
 $("bx1").onclick=xAsk;$("bfs").onclick=function(){closePop();var d=document;if(fsEl()){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}if(inFrame){linkDlg("크게 보기","노션 안에서는 전체화면이 막혀 있을 수 있습니다. <b>새 창에서 크게 열기</b>를 누르면 브라우저 창 전체로 공정표가 열립니다. 수정 내용은 노션 화면과 실시간으로 같이 반영됩니다.","새 창에서 크게 열기",selfUrl(0),"이 화면에서 전체화면 시도",fsTry);return}fsTry()};
 document.addEventListener("fullscreenchange",fsUpd);document.addEventListener("webkitfullscreenchange",fsUpd);
 $("ov").addEventListener("mousedown",function(e){if(e.target===this&&!$("dlg").querySelector("#ro"))this.style.display="none"});
