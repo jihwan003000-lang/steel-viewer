@@ -71,10 +71,14 @@ ids.forEach(function(i){if(R[i]&&R[i].ci===pid)id=i});
 if(!id){var best=99;if(key)ids.forEach(function(i){var r=R[i];if(!r||!r.t||linked(r))return;var x=PLnz(r.t);if(!x||x.k!==key)return;var h=x.h,s;
 if(r.d){if(r.d!==p.d)return;s=h===n?0:h?2:1}else{var g=r.p?Math.abs(PLdd(r.p,p.d)):(h===n?0:99);if(g>10)return;s=10+g+(h===n?0:h?8:3)}
 if(s<best){best=s;id=i}});
-if(!id){id="c_"+PLkey(pid);if(!R[id]){var t=key?key+(N>1?" "+n+"차":""):"타설",dup=ids.some(function(i){return R[i]&&R[i].t===t});if(dup||!key)t+=" ("+p.d.slice(5,7)+"/"+p.d.slice(8)+" 타설)";var b=PLdong(key.split(" ")[0]);R[id]={};var f0={t:t,o:Date.now()};if(b)f0.b=b;PLset(id,f0);ids.push(id)}}}
-var r=R[id],f={};if(r.ci!==pid)f.ci=pid;if(!r.d)f.d=p.d;if(!r.s&&p.s)f.s=p.s;if(!r.q&&p.q>0)f.q=p.q;if(!r.m&&p.n)f.m=p.n;if(!r.k||!r.k.length)f.k=p.nz>0?(p.nw>0?["슬래브","단차벽체"]:["슬래브"]):["단차벽체"];
+if(!id){id="c_"+PLkey(pid);if(!R[id]){var t=key?key+(N>1?" "+n+"차":""):"타설",dup=ids.some(function(i){return R[i]&&R[i].t===t});if(dup||!key)t+=" ("+p.d.slice(5,7)+"/"+p.d.slice(8)+" 타설)";var b=PLdong(key.split(" ")[0]);R[id]={};var f0={t:t,o:Date.now(),a:"t"};if(b)f0.b=b;PLset(id,f0);ids.push(id)}}}
+var r=R[id],f={},a=r.a||"";if(r.ci!==pid)f.ci=pid;if(!r.d){f.d=p.d;a+="d"}if(!r.s&&p.s){f.s=p.s;a+="s"}if(!r.q&&p.q>0){f.q=p.q;a+="q"}if(!r.m&&p.n){f.m=p.n;a+="m"}if(!r.k||!r.k.length){f.k=p.nz>0?(p.nw>0?["슬래브","단차벽체"]:["슬래브"]):["단차벽체"];a+="k"}if(a!==(r.a||""))f.a=a;
 if(key&&N>1&&r.t&&(r.t===key||r.t===key+" ("+p.d.slice(5,7)+"/"+p.d.slice(8)+" 타설)")){var nt=key+" "+n+"차";if(!ids.some(function(i){return i!==id&&R[i]&&R[i].t===nt}))f.t=nt}
-if(Object.keys(f).length)PLset(id,f)})}
+if(Object.keys(f).length)PLset(id,f)});
+/* 3D 에서 타설이 취소됨: 3D 가 만든 행은 지우고, 다른 행은 3D 가 채운 칸만 비움 */
+var gone=P.length?Object.keys(R).filter(function(i){return R[i]&&R[i].ci&&!linked(R[i])}):[];
+if(gone.length&&gone.length<=2)gone.forEach(function(i){var r=R[i],a=r.a||"";if(i.indexOf("c_")===0&&(a.indexOf("t")>=0||!r.a)&&!r.c){PLdel(i);return}
+var f={ci:null,a:null};"dsqmk".split("").forEach(function(x){if(a.indexOf(x)>=0)f[x]=null});PLset(i,f)})}
 /* 공정표 계획 -> 타설예정일 */
 var PLZR=/(\d(?:-\d)?구역)\s*(B\d+F|\d+F)?/g;
 function PLitems(key,rid){var out={};Object.keys(PLE||{}).forEach(function(i){var v=PLE[i];if(!v)return;var t=String(v.t||"").replace(/\s+/g," ");if(v[key]!==rid||!v.s||t.indexOf("타설")<0)return;var ph=/(\d)차/.exec(t),seen={},m;PLZR.lastIndex=0;var tt=t.replace(/1FL/g,"1F");while((m=PLZR.exec(tt))){var k=m[1]+" "+(m[2]||"1F");if(seen[k])continue;seen[k]=1;(out[k]=out[k]||[]).push([v.e||v.s,ph?ph[1]:"",i])}});return out}
