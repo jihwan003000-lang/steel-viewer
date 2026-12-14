@@ -57,7 +57,7 @@ td.g{padding:0}
 .en .br i.l{left:0}.en .br i.r{right:0}
 .en.cl .br{border-left:2px dashed #fff}
 .en.au .br{background:repeating-linear-gradient(135deg,#ff0000 0 5px,#ff7b7b 5px 8px)!important;cursor:help}
-.en.au .tx{color:#b00000;cursor:help}
+.en.au .tx{color:#111;cursor:help}
 .en.lk .tx::after{content:" ⇄";color:#2a6fd6;font-size:10px}
 .en.sel .br{outline:2px solid #111;outline-offset:1px}
 .en.sel .tx{background:#fff3b0}
@@ -336,7 +336,7 @@ function xSheet(wb,Mo,view,img){var mo=view==="m",N=Mo.N,dy=Mo.days,LC=mo?{a:[1,
    if(rw.k)lab(ra,LC.k[0],rb,LC.k[1],rw.k,fs.k,{t:tk,l:"thin",r:"thin",b:bk})}
   var tt=rw.k?tk:"thin",bb=rw.k?bk:"thin";lab(ra,NC,rb,NC,b.n||null,fs.n,{t:tt,l:"thin",r:"medium",b:bb},{horizontal:"left",vertical:"middle",wrapText:true},null,cream);
   for(var rr=ra;rr<=rb;rr++)for(var d=0;d<N;d++){var c=ws.getCell(rr,C0+d),g=pd(dy[d]).getDay(),ws0=mo?dy[d].slice(8)==="01":g===0,we=mo?false:g===6;c.font=F(fs.tx);c.alignment={horizontal:"left",vertical:"middle"};c.fill=fill(ms?"FFF2CC":g===0||D.hol[dy[d]]?shade:"FFFFFF");bd(rr,C0+d,{left:ws0?"thin":"hair",right:we?"thin":"hair",top:rr===ra?tt:null,bottom:rr===rb?bb:null})}
-  b.x.forEach(function(e){var tr=ra+e.l*LR.length;if(tr>rb)return;if(e.t){var c=ws.getCell(tr,C0+e.s);c.value=(ms&&!e.bar?"▼ ":"")+e.t;if(ms&&mo){c.font=F(16)}if(e.au)c.font=F(fs.tx,"FF0000")}if(e.bar)for(var d=e.s;d<=e.e;d++){if(!mo&&pd(dy[d]).getDay()===0)continue;ws.getCell(tr+1,C0+d).fill=e.au?{type:"pattern",pattern:"darkUp",fgColor:{argb:"FF"+e.c},bgColor:{argb:"FFFFFFFF"}}:fill(e.c)}})});
+  b.x.forEach(function(e){var tr=ra+e.l*LR.length;if(tr>rb)return;if(e.t){var c=ws.getCell(tr,C0+e.s);c.value=(ms&&!e.bar?"▼ ":"")+e.t;if(ms&&mo){c.font=F(16)}}if(e.bar)for(var d=e.s;d<=e.e;d++){if(!mo&&pd(dy[d]).getDay()===0)continue;ws.getCell(tr+1,C0+d).fill=e.au?{type:"pattern",pattern:"darkUp",fgColor:{argb:"FF"+e.c},bgColor:{argb:"FFFFFFFF"}}:fill(e.c)}})});
  var colL=function(n){var s="";while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
  if(!mo){ws.getRow(last+1).height=67;ws.getRow(last+2).height=67;ws.mergeCells(last+1,1,last+2,NC);box(last+1,1,last+2,NC,{t:"medium",l:"medium",r:"medium",b:"medium"});last+=2}else box(last,1,last,NC,{b:"medium"});
  ws.pageSetup.printArea="A2:"+colL(NC)+last;ws.pageSetup.printTitlesRow="2:"+HR;
