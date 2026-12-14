@@ -1,0 +1,105 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>타설관리대장</title><style>
+*{box-sizing:border-box}html,body{margin:0;background:#fff;color:#37352f;font:14px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",Helvetica,Arial,sans-serif}
+#top{display:flex;align-items:center;gap:2px;padding:6px 8px 0;border-bottom:1px solid #e9e9e7;position:sticky;top:0;background:#fff;z-index:3}
+.tab{padding:6px 10px 8px;color:#787774;cursor:pointer;border-bottom:2px solid transparent;font-weight:500;white-space:nowrap}.tab.on{color:#37352f;border-color:#37352f}.tab:hover{color:#37352f}
+#st{margin-left:auto;font-size:12px;color:#9b9a97;padding-right:6px;white-space:nowrap}
+#flt{display:none;gap:6px;padding:8px;flex-wrap:wrap}#flt select{font:inherit;font-size:13px;color:#787774;border:1px solid #e9e9e7;border-radius:14px;padding:2px 8px;background:#fff}
+#tb{overflow:auto;padding:0 8px 12px}table{border-collapse:collapse;table-layout:fixed;width:max-content;min-width:100%}
+th{text-align:left;font-weight:400;color:#787774;padding:7px 8px;border-bottom:1px solid #e9e9e7;border-right:1px solid #e9e9e7;white-space:nowrap;user-select:none}th .ic{display:inline-block;width:18px;color:#9b9a97;font-size:12px}
+td{padding:6px 8px;border-bottom:1px solid #e9e9e7;border-right:1px solid #e9e9e7;height:34px;vertical-align:top;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}
+td[data-f=t]{font-weight:500}td[data-f=m]{white-space:normal}td[data-f=k]{white-space:normal}td.num{text-align:right}td.ctr{text-align:center}
+th.x,td.x{width:34px;border-right:0;text-align:center;cursor:default}tr:hover td{background:#f7f7f5}.del{opacity:0;cursor:pointer;font-size:12px}tr:hover .del{opacity:.55}.del:hover{opacity:1!important}
+.chip{display:inline-block;padding:0 6px;border-radius:3px;font-size:14px;line-height:20px;margin:0 4px 2px 0;white-space:nowrap}
+.cb{display:inline-block;width:16px;height:16px;border:1.5px solid #37352f;border-radius:2px;line-height:13px;font-size:12px;color:#fff;vertical-align:middle}.cb.on{background:#2383e2;border-color:#2383e2}
+td input{font:inherit;color:inherit;border:0;outline:2px solid #2383e2;outline-offset:2px;width:100%;background:#fff;padding:0}
+.wb{color:#d9730d;margin-left:6px;cursor:pointer;font-weight:700}.empty{color:#9b9a97;text-align:center;cursor:default;padding:18px}
+#new{color:#9b9a97;padding:7px 8px;cursor:pointer;border-bottom:1px solid #e9e9e7}#new:hover{background:#f7f7f5}#cnt{color:#9b9a97;font-size:12px;padding:6px 8px;text-align:right}
+#pop{display:none;position:fixed;z-index:9;background:#fff;border-radius:6px;box-shadow:0 0 0 1px rgba(15,15,15,.05),0 3px 6px rgba(15,15,15,.1),0 9px 24px rgba(15,15,15,.2);width:210px;max-height:320px;overflow:auto;padding:4px 0}
+.ph{font-size:12px;color:#9b9a97;padding:6px 10px}.po{padding:4px 10px;cursor:pointer;display:flex;align-items:center}.po:hover{background:#f1f1ef}.po .ck{margin-left:auto;color:#2383e2}.po.add{color:#787774;font-size:13px}
+</style></head><body>
+<div id="top"><div class="tab on" data-t="0">▦ 타설 예정</div><div class="tab" data-t="1">▦ 전체 일정</div><span id="st">불러오는 중…</span></div>
+<div id="flt"><select id="fb"></select><select id="fk"></select><select id="fs"></select><select id="fc"><option value="">타설완료 전체</option><option value="1">완료</option><option value="0">미완료</option></select></div>
+<div id="tb"></div><div id="pop"></div>
+<script>/* shared pour-ledger store: steel-status/plog/rows/<id> = {t,b,p,pl,d,k,s,q,m,c,ci,o} */
+var PLB="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/",PL={rows:{}},PL3=null,PLE=null,PLlive=0,PLhold=function(){return false},PLcb=function(){},PLt=0,PLplan=[];
+function PLget(p){return fetch(PLB+p+".json",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+function PLsend(m,p,b){return fetch(PLB+p+".json",{method:m,body:JSON.stringify(b)}).then(function(r){if(!r.ok)throw new Error(r.status);return r})}
+function PLkey(s){return String(s).replace(/[.$#\[\]\/]/g,"_")}
+function PLset(id,f){var r=PL.rows[id]||(PL.rows[id]={});for(var k in f){if(f[k]===null||f[k]===""||(Array.isArray(f[k])&&!f[k].length)){delete r[k];f[k]=null}else r[k]=f[k]}PLcb();return PLsend("PATCH","plog/rows/"+encodeURIComponent(id),f).catch(function(e){PLerr("저장 실패 — 연결을 확인하세요");throw e})}
+function PLdel(id){delete PL.rows[id];PLcb();return PLsend("PUT","plog/rows/"+encodeURIComponent(id),null).catch(function(){PLerr("삭제 실패")})}
+function PLerr(t){var e=document.getElementById("st");if(e){e.textContent=t;e.style.color="#c0392b"}}
+function PLdong(z){return /^3-\d구역/.test(z)?"202동":/^4구역/.test(z)?"102동":/^2(-1)?구역/.test(z)?"101동":""}
+function PLdd(a,b){return Math.round((new Date(a+"T00:00:00")-new Date(b+"T00:00:00"))/864e5)}
+function PLadd(d,n){var x=new Date(d+"T00:00:00");x.setDate(x.getDate()+n);return x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2)+"-"+("0"+x.getDate()).slice(-2)}
+/* 3D 현황 타설 기록 -> 대장: 빈 칸만 채움 */
+function PLm3(){if(!PL3||!PLlive)return;var R=PL.rows,ids=Object.keys(R);Object.keys(PL3).forEach(function(pid){var p=PL3[pid];if(!p||!p.d)return;var id=null;
+ids.forEach(function(i){if(R[i]&&R[i].ci===pid)id=i});
+if(!id){var z=(p.z||"").split(",")[0].split(":")[0],key=z?z+" "+(p.fl||"1F"):"",C=key?ids.filter(function(i){var r=R[i];return r&&!r.ci&&r.t&&(r.t===key||r.t.indexOf(key+" ")===0)}):[];
+id=C.filter(function(i){return R[i].d===p.d})[0]||null;
+if(!id){var best=11;C.forEach(function(i){var r=R[i];if(r.d||!r.p)return;var g=Math.abs(PLdd(r.p,p.d));if(g<best){best=g;id=i}})}
+if(!id){id="c_"+PLkey(pid);if(!R[id]){var t=key||"타설",dup=ids.some(function(i){return R[i]&&R[i].t===t});if(dup||!key)t+=" ("+p.d.slice(5,7)+"/"+p.d.slice(8)+" 타설)";var b=PLdong(z);R[id]={};var f0={t:t,o:Date.now()};if(b)f0.b=b;PLset(id,f0);ids.push(id)}}}
+var r=R[id],f={};if(r.ci!==pid)f.ci=pid;if(!r.d)f.d=p.d;if(!r.s&&p.s)f.s=p.s;if(!r.q&&p.q>0)f.q=p.q;if(!r.m&&p.n)f.m=p.n;if(!r.k||!r.k.length)f.k=p.nz>0?(p.nw>0?["슬래브","단차벽체"]:["슬래브"]):["단차벽체"];
+if(Object.keys(f).length)PLset(id,f)})}
+/* 공정표 계획 -> 타설예정일 */
+var PLZR=/(\d(?:-\d)?구역)\s*(B\d+F|\d+F)?/g;
+function PLitems(key,rid){var out={};Object.keys(PLE||{}).forEach(function(i){var v=PLE[i];if(!v)return;var t=String(v.t||"").replace(/\s+/g," ");if(v[key]!==rid||!v.s||t.indexOf("타설")<0)return;var ph=/(\d)차/.exec(t),seen={},m;PLZR.lastIndex=0;var tt=t.replace(/1FL/g,"1F");while((m=PLZR.exec(tt))){var k=m[1]+" "+(m[2]||"1F");if(seen[k])continue;seen[k]=1;(out[k]=out[k]||[]).push([v.e||v.s,ph?ph[1]:"",i])}});return out}
+function PLcalc(){var W=PLitems("w","w26"),M=PLitems("m","m36"),rows=[],ks={};Object.keys(W).concat(Object.keys(M)).forEach(function(k){ks[k]=1});
+Object.keys(ks).sort().forEach(function(k){if(W[k]){var by={};W[k].forEach(function(x){var b=by[x[1]]||(by[x[1]]=[x[0],[]]);if(x[0]>b[0]){b[0]=x[0];b[1]=[]}if(x[0]===b[0])b[1].push(x[2])});Object.keys(by).sort(function(a,b){return by[a][0]<by[b][0]?-1:1}).forEach(function(ph){rows.push([k+(ph?" "+ph+"차":""),by[ph][0],"주간",by[ph][1]])})}
+else{var mm=[];M[k].slice().sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:0}).forEach(function(x){if(!mm.length||PLdd(x[0],mm[mm.length-1][0])>3)mm.push([x[0],x[1]]);else mm[mm.length-1]=[x[0],x[1]||mm[mm.length-1][1]]});mm.forEach(function(x,i){rows.push([k+(x[1]?" "+x[1]+"차":(mm.length>1?" ("+(i+1)+"차)":"")),x[0],"월간",[]])})}});
+return PLplan=rows}
+function PLms(){if(!PLE||!PLlive)return;var R=PL.rows;PLcalc().forEach(function(pl){var T=pl[0],S=pl[1],id=null;Object.keys(R).forEach(function(i){if(R[i]&&R[i].t===T)id=i});
+if(!id){var z=/^\S+/.exec(T)[0],f={t:T,p:S,pl:S,o:Date.now()},b=PLdong(z);if(b)f.b=b;id="s_"+PLkey(T);R[id]={};PLset(id,f);return}
+var r=R[id];if(r.d||r.c)return;if(!r.pl){var g={pl:S};if(!r.p)g.p=S;PLset(id,g);return}
+if(r.p===r.pl){if(S!==r.pl)PLset(id,{p:S,pl:S})}else if(r.p===S)PLset(id,{pl:S})})}
+/* 타설예정일 수정 -> 주간공정표 계획 */
+function PLwb(id,N){var r=PL.rows[id];if(!r||!PLE)return Promise.reject(new Error("공정표를 읽지 못했습니다"));var T=r.t||"";if(!/^\d(?:-\d)?구역/.test(T))return Promise.reject(new Error("타설부위가 구역 이름으로 시작하지 않아 공정표와 연결할 수 없습니다"));
+var pl=null;PLcalc().forEach(function(x){if(x[0]===T)pl=x});if(pl&&Math.abs(PLdd(N,pl[1]))>120)return Promise.reject(new Error("공정표 일정과 120일 넘게 차이 납니다"));
+var patch={};if(pl&&pl[2]==="주간"&&pl[3].length){var dl=PLdd(N,pl[1]);pl[3].forEach(function(i){var v=PLE[i];patch["e/"+i+"/s"]=PLadd(v.s,dl);patch["e/"+i+"/e"]=PLadd(v.e||v.s,dl)})}
+else patch["e/e"+Date.now().toString(16)+"n0"]={c:"E46C0A",s:N,e:N,t:T+" 타설",w:"w26",lw:1};
+return PLsend("PATCH","sched",patch).then(function(){return PLget("sched/e")}).then(function(e){PLE=e;return PLset(id,{pl:N})})}
+function PLtick(){clearTimeout(PLt);PLt=setTimeout(function(){if(PLhold()){PLtick();return}PLget("plog").then(function(d){PL=d&&d.rows?d:{rows:{}};PLlive=1;PLm3();PLms();PLcb()}).catch(function(){PLerr("연결 끊김 — 다시 시도 중");setTimeout(PLtick,8000)})},250)}
+function PLwatch(p,fn){var ok=0;try{var es=new EventSource(PLB+p+".json");var h=function(){ok=1;fn()};es.addEventListener("put",h);es.addEventListener("patch",h)}catch(e){}setInterval(function(){if(!ok||document.hidden===false&&es&&es.readyState===2)fn()},30000)}
+function PLinit(cb){PLcb=cb;PLwatch("plog",PLtick);PLwatch("pour",function(){PLget("pour").then(function(d){PL3=d;PLtick()}).catch(function(){})});var sc=function(){PLget("sched/e").then(function(e){PLE=e;PLtick()}).catch(function(){})};sc();setInterval(sc,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sc()})}
+</script><script>var COL={blue:"#d3e5ef",green:"#dbeddb",orange:"#fadec9",purple:"#e8deee",brown:"#eee0da",gray:"#e3e2e0",pink:"#f5e0e9",yellow:"#fdecc8",red:"#ffe2dd",def:"rgba(227,226,224,.5)"};
+var OPT={b:[["101동","blue"],["102동","green"],["201동","orange"],["202동","purple"],["토목","brown"],["공통가설","gray"]],s:[["성신","blue"],["삼양","green"],["장원","orange"]],k:[["슬래브","blue"],["단차벽체","orange"],["벽체","brown"],["기둥","purple"],["보","green"],["기초","gray"],["계단","pink"],["램프","yellow"],["기타","def"]]};
+var COLS=[["t","타설부위","Aa",230],["b","동","◉",90],["p","타설예정일","▦",120],["d","타설일자","▦",120],["k","구분","☰",170],["s","공급사","◉",90],["q","수량(㎥)","#",90],["m","비고","≡",280],["c","타설완료","☑",80]];
+var TAB=0,FL={b:"",k:"",s:"",c:""},ED=null;
+function esc(s){var d=document.createElement("i");d.textContent=s==null?"":String(s);return d.innerHTML}
+function today(){var x=new Date();return x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2)+"-"+("0"+x.getDate()).slice(-2)}
+function chip(f,v){var c="def";OPT[f].forEach(function(o){if(o[0]===v)c=o[1]});return'<span class="chip" style="background:'+COL[c]+'">'+esc(v)+"</span>"}
+function opts(f){var L=OPT[f].map(function(o){return o[0]}),R=PL.rows;Object.keys(R).forEach(function(i){var v=R[i]&&R[i][f];(Array.isArray(v)?v:v?[v]:[]).forEach(function(x){if(L.indexOf(x)<0)L.push(x)})});return L}
+function fdate(s){return s?s.replace(/-/g,"/"):""}
+function cell(r,f){var v=r[f];if(f==="b"||f==="s")return v?chip(f,v):"";if(f==="k")return(v||[]).map(function(x){return chip("k",x)}).join("");if(f==="p"||f==="d")return esc(fdate(v));if(f==="c")return'<span class="cb'+(v?" on":"")+'">'+(v?"✓":"")+"</span>";if(f==="q")return v==null?"":esc(v);return esc(v)}
+function list(){var R=PL.rows,t=today(),L=Object.keys(R).filter(function(i){return R[i]}).map(function(i){var r=R[i];r._id=i;return r});
+L=L.filter(function(r){if(TAB===0)return!r.c&&(!r.p||r.p<=t);if(FL.b&&r.b!==FL.b)return false;if(FL.s&&r.s!==FL.s)return false;if(FL.k&&(r.k||[]).indexOf(FL.k)<0)return false;if(FL.c&&(FL.c==="1")!==!!r.c)return false;return true});
+return L.sort(function(a,b){var x=a.p||a.d||"9",y=b.p||b.d||"9";return x<y?-1:x>y?1:(a.o||0)-(b.o||0)})}
+function draw(){if(ED)return;var L=list(),h='<table><thead><tr>'+COLS.map(function(c){return'<th style="width:'+c[3]+'px"><span class="ic">'+c[2]+"</span>"+c[1]+"</th>"}).join("")+'<th class="x"></th></tr></thead><tbody>';
+L.forEach(function(r){var wb=r.pl&&r.p&&r.p!==r.pl&&!r.d&&!r.c;h+='<tr data-id="'+esc(r._id)+'">'+COLS.map(function(c){return'<td data-f="'+c[0]+'"'+(c[0]==="q"?' class="num"':c[0]==="c"?' class="ctr"':"")+">"+cell(r,c[0])+(c[0]==="p"&&wb?'<span class="wb" title="공정표에 아직 반영되지 않은 날짜입니다. 눌러서 반영">⟳</span>':"")+"</td>"}).join("")+'<td class="x"><span class="del" title="행 삭제">🗑</span></td></tr>'});
+if(!L.length)h+='<tr><td colspan="10" class="empty">'+(TAB===0?"오늘까지 예정된 타설이 없습니다":"기록이 없습니다")+"</td></tr>";
+h+='</tbody></table><div id="new">+ 새 페이지</div><div id="cnt">'+L.length+"건</div>";document.getElementById("tb").innerHTML=h;
+var s=document.getElementById("st");s.style.color="#9b9a97";s.textContent=PLlive?"실시간 연결됨":"불러오는 중…";
+document.getElementById("flt").style.display=TAB?"flex":"none";
+["b","k","s"].forEach(function(f){var e=document.getElementById("f"+f),v=FL[f];e.innerHTML='<option value="">'+{b:"동",k:"구분",s:"공급사"}[f]+" 전체</option>"+opts(f).map(function(o){return"<option"+(o===v?" selected":"")+">"+esc(o)+"</option>"}).join("")})}
+function done(){ED=null;var p=document.getElementById("pop");p.style.display="none";p.innerHTML="";draw()}
+function edit(td){var tr=td.parentNode,id=tr.dataset.id,f=td.dataset.f,r=PL.rows[id];if(!r||!f)return;
+if(f==="c"){PLset(id,{c:r.c?null:true});return}
+if(f==="t"||f==="m"||f==="q"||f==="p"||f==="d"){ED=1;var old=r[f]==null?"":r[f],i=document.createElement("input");i.type=f==="q"?"number":(f==="p"||f==="d")?"date":"text";if(f==="q")i.step="any";i.value=old;td.textContent="";td.appendChild(i);i.focus();if(i.type==="text")i.select();if(i.type==="date"&&i.showPicker)try{i.showPicker()}catch(e){}
+var fin=0,commit=function(save){if(fin)return;fin=1;var v=i.value.trim();ED=null;if(save&&String(v)!==String(old)){if(f==="q")v=v===""?null:+v;if(f==="t"&&!v){draw();return}if(f==="p")return setP(id,v||null);var o={};o[f]=v===""?null:v;PLset(id,o)}else draw()};
+i.onkeydown=function(e){if(e.key==="Enter")commit(1);else if(e.key==="Escape")commit(0)};i.onblur=function(){commit(1)};if(i.type==="date")i.onchange=function(){commit(1)};return}
+ED=1;var multi=f==="k",cur=multi?(r.k||[]).slice():r[f]||"",p=document.getElementById("pop"),b=td.getBoundingClientRect();
+var paint=function(){p.innerHTML='<div class="ph">'+(multi?"여러 개 선택":"옵션 선택")+"</div>"+opts(f).map(function(o){var on=multi?cur.indexOf(o)>=0:cur===o;return'<div class="po'+(on?" on":"")+'" data-v="'+esc(o)+'">'+chip(f,o)+(on?'<span class="ck">✓</span>':"")+"</div>"}).join("")+'<div class="po add" data-add="1">+ 새 옵션</div>'+(multi?'<div class="po add" data-ok="1">완료</div>':'<div class="po add" data-clr="1">비우기</div>')};
+paint();p.style.display="block";p.style.left=Math.min(b.left,window.innerWidth-220)+"px";p.style.top=Math.min(b.bottom+2,window.innerHeight-p.offsetHeight-8)+"px";
+var save=function(v){var o={};o[f]=multi?v:(v||null);done();PLset(id,o)};
+p.onclick=function(e){var t=e.target.closest(".po");if(!t)return;if(t.dataset.add){var n=prompt("새 옵션 이름");if(!n||!n.trim())return;n=n.trim();if(multi){if(cur.indexOf(n)<0)cur.push(n);save(cur)}else save(n);return}if(t.dataset.clr)return save("");if(t.dataset.ok)return save(cur);var v=t.dataset.v;if(!multi)return save(v);var x=cur.indexOf(v);x<0?cur.push(v):cur.splice(x,1);paint()};
+p._save=multi?function(){save(cur)}:done}
+function setP(id,N){var r=PL.rows[id],linked=r.pl&&!r.d&&!r.c&&N&&N!==r.pl;PLset(id,{p:N});if(linked)askWb(id)}
+function askWb(id){var r=PL.rows[id];if(!r||!r.p||r.p===r.pl)return;if(!confirm("「"+r.t+"」 타설예정일을 "+fdate(r.pl)+" → "+fdate(r.p)+" 로 바꿨습니다.\n주간공정표 「계획」의 해당 타설 일정도 이 날짜로 옮길까요?"))return;var s=document.getElementById("st");s.textContent="공정표에 반영 중…";PLwb(id,r.p).then(function(){s.textContent="공정표에 반영했습니다"}).catch(function(e){alert("공정표에 반영하지 못했습니다: "+e.message);draw()})}
+document.addEventListener("click",function(e){var p=document.getElementById("pop");if(p.style.display==="block"){if(!p.contains(e.target)){(p._save||done)()}return}
+var t=e.target;if(t.classList.contains("tab")){TAB=+t.dataset.t;document.querySelectorAll(".tab").forEach(function(x){x.classList.toggle("on",x===t)});draw();return}
+if(t.id==="new"){var id="m"+Date.now().toString(36)+Math.floor(Math.random()*1e3),f={t:"새 타설",o:Date.now()};if(TAB===0)f.p=today();PLset(id,f).then(function(){var td=document.querySelector('tr[data-id="'+id+'"] td[data-f="t"]');td&&edit(td)});return}
+if(t.classList.contains("wb")){askWb(t.closest("tr").dataset.id);e.stopPropagation();return}
+if(t.classList.contains("del")){var tr=t.closest("tr"),r=PL.rows[tr.dataset.id];if(r&&confirm("「"+(r.t||"")+"」 행을 삭제할까요?"+(r.pl?"\n(공정표에 일정이 남아 있으면 다시 만들어집니다)":"")))PLdel(tr.dataset.id);return}
+var td=t.closest("td[data-f]");if(td&&!ED)edit(td)},true);
+document.addEventListener("change",function(e){var m=/^f([bksc])$/.exec(e.target.id||"");if(m){FL[m[1]]=e.target.value;draw()}});
+PLhold=function(){return!!ED};PLinit(draw);draw();
+</script></body></html>
