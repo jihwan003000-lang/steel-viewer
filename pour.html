@@ -1,26 +1,26 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>타설관리대장</title><style>
-*{box-sizing:border-box}html,body{margin:0;background:#fff;color:#37352f;font:14px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",Helvetica,Arial,sans-serif}
-#top{display:flex;align-items:center;gap:2px;padding:6px 8px 0;border-bottom:1px solid #e9e9e7;position:sticky;top:0;background:#fff;z-index:3}
-.tab{padding:6px 10px 8px;color:#787774;cursor:pointer;border-bottom:2px solid transparent;font-weight:500;white-space:nowrap}.tab.on{color:#37352f;border-color:#37352f}.tab:hover{color:#37352f}
-#st{margin-left:auto;font-size:12px;color:#9b9a97;padding-right:6px;white-space:nowrap}
-#flt{display:none;gap:6px;padding:8px;flex-wrap:wrap}#flt select{font:inherit;font-size:13px;color:#787774;border:1px solid #e9e9e7;border-radius:14px;padding:2px 8px;background:#fff}
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>타설관리대장</title><style>:root{--bg:#191919;--fg:rgba(255,255,255,.81);--ln:#2f2f2f;--mu:#9b9b9b;--mu2:#7f7f7f;--hv:#202020;--hv2:#2c2c2c;--pop:#252525;color-scheme:dark}html.light{--bg:#fff;--fg:#37352f;--ln:#e9e9e7;--mu:#787774;--mu2:#9b9a97;--hv:#f7f7f5;--hv2:#f1f1ef;--pop:#fff;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",Helvetica,Arial,sans-serif}
+#top{display:flex;align-items:center;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--ln);position:sticky;top:0;background:var(--bg);z-index:3}
+.tab{padding:6px 10px 8px;color:var(--mu);cursor:pointer;border-bottom:2px solid transparent;font-weight:500;white-space:nowrap}.tab.on{color:var(--fg);border-color:var(--fg)}.tab:hover{color:var(--fg)}
+#st{margin-left:auto;font-size:12px;color:var(--mu2);padding-right:6px;white-space:nowrap}
+#flt{display:none;gap:6px;padding:8px;flex-wrap:wrap}#flt select{font:inherit;font-size:13px;color:var(--mu);border:1px solid var(--ln);border-radius:14px;padding:2px 8px;background:var(--bg)}
 #tb{overflow:auto;padding:0 8px 12px}table{border-collapse:collapse;table-layout:fixed;width:max-content;min-width:100%}
-th{text-align:left;font-weight:400;color:#787774;padding:7px 8px;border-bottom:1px solid #e9e9e7;border-right:1px solid #e9e9e7;white-space:nowrap;user-select:none}th .ic{display:inline-block;width:18px;color:#9b9a97;font-size:12px}
-td{padding:6px 8px;border-bottom:1px solid #e9e9e7;border-right:1px solid #e9e9e7;height:34px;vertical-align:top;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}
+th{text-align:left;font-weight:400;color:var(--mu);padding:7px 8px;border-bottom:1px solid var(--ln);border-right:1px solid var(--ln);white-space:nowrap;user-select:none}th .ic{display:inline-block;width:18px;color:var(--mu2);font-size:12px}
+td{padding:6px 8px;border-bottom:1px solid var(--ln);border-right:1px solid var(--ln);height:34px;vertical-align:top;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}
 td[data-f=t]{font-weight:500}td[data-f=m]{white-space:normal}td[data-f=k]{white-space:normal}td.num{text-align:right}td.ctr{text-align:center}
-th.x,td.x{width:34px;border-right:0;text-align:center;cursor:default}tr:hover td{background:#f7f7f5}.del{opacity:0;cursor:pointer;font-size:12px}tr:hover .del{opacity:.55}.del:hover{opacity:1!important}
+th.x,td.x{width:34px;border-right:0;text-align:center;cursor:default}tr:hover td{background:var(--hv)}.del{opacity:0;cursor:pointer;font-size:12px}tr:hover .del{opacity:.55}.del:hover{opacity:1!important}
 .chip{display:inline-block;padding:0 6px;border-radius:3px;font-size:14px;line-height:20px;margin:0 4px 2px 0;white-space:nowrap}
-.cb{display:inline-block;width:16px;height:16px;border:1.5px solid #37352f;border-radius:2px;line-height:13px;font-size:12px;color:#fff;vertical-align:middle}.cb.on{background:#2383e2;border-color:#2383e2}
-td input{font:inherit;color:inherit;border:0;outline:2px solid #2383e2;outline-offset:2px;width:100%;background:#fff;padding:0}
-.wb{color:#d9730d;margin-left:6px;cursor:pointer;font-weight:700}.empty{color:#9b9a97;text-align:center;cursor:default;padding:18px}
-#new{color:#9b9a97;padding:7px 8px;cursor:pointer;border-bottom:1px solid #e9e9e7}#new:hover{background:#f7f7f5}#cnt{color:#9b9a97;font-size:12px;padding:6px 8px;text-align:right}
-#pop{display:none;position:fixed;z-index:9;background:#fff;border-radius:6px;box-shadow:0 0 0 1px rgba(15,15,15,.05),0 3px 6px rgba(15,15,15,.1),0 9px 24px rgba(15,15,15,.2);width:210px;max-height:320px;overflow:auto;padding:4px 0}
-.ph{font-size:12px;color:#9b9a97;padding:6px 10px}.po{padding:4px 10px;cursor:pointer;display:flex;align-items:center}.po:hover{background:#f1f1ef}.po .ck{margin-left:auto;color:#2383e2}.po.add{color:#787774;font-size:13px}
+.cb{display:inline-block;width:16px;height:16px;border:1.5px solid var(--fg);border-radius:2px;line-height:13px;font-size:12px;color:#fff;vertical-align:middle}.cb.on{background:#2383e2;border-color:#2383e2}
+td input{font:inherit;color:inherit;border:0;outline:2px solid #2383e2;outline-offset:2px;width:100%;background:var(--bg);padding:0}
+.wb{color:#d9730d;margin-left:6px;cursor:pointer;font-weight:700}.empty{color:var(--mu2);text-align:center;cursor:default;padding:18px}
+#new{color:var(--mu2);padding:7px 8px;cursor:pointer;border-bottom:1px solid var(--ln)}#new:hover{background:var(--hv)}#cnt{color:var(--mu2);font-size:12px;padding:6px 8px;text-align:right}
+#pop{display:none;position:fixed;z-index:9;background:var(--pop);border-radius:6px;box-shadow:0 0 0 1px rgba(15,15,15,.05),0 3px 6px rgba(15,15,15,.1),0 9px 24px rgba(15,15,15,.2);width:210px;max-height:320px;overflow:auto;padding:4px 0}
+.ph{font-size:12px;color:var(--mu2);padding:6px 10px}.po{padding:4px 10px;cursor:pointer;display:flex;align-items:center}.po:hover{background:var(--hv2)}.po .ck{margin-left:auto;color:#2383e2}.po.add{color:var(--mu);font-size:13px}
 </style></head><body>
 <div id="top"><div class="tab on" data-t="0">▦ 타설 예정</div><div class="tab" data-t="1">▦ 전체 일정</div><span id="st">불러오는 중…</span></div>
 <div id="flt"><select id="fb"></select><select id="fk"></select><select id="fs"></select><select id="fc"><option value="">타설완료 전체</option><option value="1">완료</option><option value="0">미완료</option></select></div>
 <div id="tb"></div><div id="pop"></div>
-<script>/* shared pour-ledger store: steel-status/plog/rows/<id> = {t,b,p,pl,d,k,s,q,m,c,ci,o} */
+<script>if(/[?&]light\b/.test(location.search))document.documentElement.className="light"</script><script>/* shared pour-ledger store: steel-status/plog/rows/<id> = {t,b,p,pl,d,k,s,q,m,c,ci,o} */
 var PLB="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/",PL={rows:{}},PL3=null,PLE=null,PLlive=0,PLhold=function(){return false},PLcb=function(){},PLt=0,PLplan=[];
 function PLget(p){return fetch(PLB+p+".json",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function PLsend(m,p,b){return fetch(PLB+p+".json",{method:m,body:JSON.stringify(b)}).then(function(r){if(!r.ok)throw new Error(r.status);return r})}
@@ -60,7 +60,7 @@ return PLsend("PATCH","sched",patch).then(function(){return PLget("sched/e")}).t
 function PLtick(){clearTimeout(PLt);PLt=setTimeout(function(){if(PLhold()){PLtick();return}PLget("plog").then(function(d){PL=d&&d.rows?d:{rows:{}};PLlive=1;PLm3();PLms();PLcb()}).catch(function(){PLerr("연결 끊김 — 다시 시도 중");setTimeout(PLtick,8000)})},250)}
 function PLwatch(p,fn){var ok=0;try{var es=new EventSource(PLB+p+".json");var h=function(){ok=1;fn()};es.addEventListener("put",h);es.addEventListener("patch",h)}catch(e){}setInterval(function(){if(!ok||document.hidden===false&&es&&es.readyState===2)fn()},30000)}
 function PLinit(cb){PLcb=cb;PLwatch("plog",PLtick);PLwatch("pour",function(){PLget("pour").then(function(d){PL3=d;PLtick()}).catch(function(){})});var sc=function(){PLget("sched/e").then(function(e){PLE=e;PLtick()}).catch(function(){})};sc();setInterval(sc,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sc()})}
-</script><script>var COL={blue:"#d3e5ef",green:"#dbeddb",orange:"#fadec9",purple:"#e8deee",brown:"#eee0da",gray:"#e3e2e0",pink:"#f5e0e9",yellow:"#fdecc8",red:"#ffe2dd",def:"rgba(227,226,224,.5)"};
+</script><script>var COL=/[?&]light\b/.test(location.search)?{blue:"#d3e5ef",green:"#dbeddb",orange:"#fadec9",purple:"#e8deee",brown:"#eee0da",gray:"#e3e2e0",pink:"#f5e0e9",yellow:"#fdecc8",red:"#ffe2dd",def:"rgba(227,226,224,.5)"}:{blue:"#28456c",green:"#2b593f",orange:"#854c1d",purple:"#492f64",brown:"#603b2c",gray:"#5a5a5a",pink:"#69314c",yellow:"#89632a",red:"#6e3630",def:"#373737"};
 var OPT={b:[["101동","blue"],["102동","green"],["201동","orange"],["202동","purple"],["토목","brown"],["공통가설","gray"]],s:[["성신","blue"],["삼양","green"],["장원","orange"]],k:[["슬래브","blue"],["단차벽체","orange"],["벽체","brown"],["기둥","purple"],["보","green"],["기초","gray"],["계단","pink"],["램프","yellow"],["기타","def"]]};
 var COLS=[["t","타설부위","Aa",230],["b","동","◉",90],["p","타설예정일","▦",120],["d","타설일자","▦",120],["k","구분","☰",170],["s","공급사","◉",90],["q","수량(㎥)","#",90],["m","비고","≡",280],["c","타설완료","☑",80]];
 var TAB=0,FL={b:"",k:"",s:"",c:""},ED=null;
@@ -77,7 +77,7 @@ function draw(){if(ED)return;var L=list(),h='<table><thead><tr>'+COLS.map(functi
 L.forEach(function(r){var wb=r.pl&&r.p&&r.p!==r.pl&&!r.d&&!r.c;h+='<tr data-id="'+esc(r._id)+'">'+COLS.map(function(c){return'<td data-f="'+c[0]+'"'+(c[0]==="q"?' class="num"':c[0]==="c"?' class="ctr"':"")+">"+cell(r,c[0])+(c[0]==="p"&&wb?'<span class="wb" title="공정표에 아직 반영되지 않은 날짜입니다. 눌러서 반영">⟳</span>':"")+"</td>"}).join("")+'<td class="x"><span class="del" title="행 삭제">🗑</span></td></tr>'});
 if(!L.length)h+='<tr><td colspan="10" class="empty">'+(TAB===0?"오늘까지 예정된 타설이 없습니다":"기록이 없습니다")+"</td></tr>";
 h+='</tbody></table><div id="new">+ 새 페이지</div><div id="cnt">'+L.length+"건</div>";document.getElementById("tb").innerHTML=h;
-var s=document.getElementById("st");s.style.color="#9b9a97";s.textContent=PLlive?"실시간 연결됨":"불러오는 중…";
+var s=document.getElementById("st");s.style.color="";s.textContent=PLlive?"실시간 연결됨":"불러오는 중…";
 document.getElementById("flt").style.display=TAB?"flex":"none";
 ["b","k","s"].forEach(function(f){var e=document.getElementById("f"+f),v=FL[f];e.innerHTML='<option value="">'+{b:"동",k:"구분",s:"공급사"}[f]+" 전체</option>"+opts(f).map(function(o){return"<option"+(o===v?" selected":"")+">"+esc(o)+"</option>"}).join("")})}
 function done(){ED=null;var p=document.getElementById("pop");p.style.display="none";p.innerHTML="";draw()}
