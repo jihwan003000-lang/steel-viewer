@@ -190,7 +190,8 @@ var AUL=[];function model(){AUL=[];setLH();var dy=days(),N=dy.length,ix={};dy.fo
  var DWv=VIEW==="m"?(N>200?14:18):VIEW==="y"?30:62,tw=function(t){if(!t)return 1;var px=8,cw=VIEW==="w"?11.8:VIEW==="y"?10.8:11.6;for(var i=0;i<t.length;i++)px+=t.charCodeAt(i)>255?cw:cw*.58;return Math.ceil(px/DWv)},hitO=function(o,a,z){if(!o)return false;for(var j=0;j<o.length;j++)if(o[j][0]<=z&&o[j][1]>=a)return true;return false};
  R.forEach(function(r){var b=by[r.id],O=[];b.x.sort(function(x,y){return x.l-y.l||x.s-y.s});b.x.forEach(function(q){var z=Math.max(q.e,q.s+tw(q.t)-1),l=q.l;if(VIEW!=="w")while(hitO(O[l],q.s,z))l++;q.sl=q.l;q.l=l;(O[l]||(O[l]=[])).push([q.s,z]);if(l+1>b.nl)b.nl=l+1});if(r.auto){var OW=[];for(var oi=0;oi<O.length;oi++)if(O[oi]&&O[oi].length)OW[oi]="\u0000";autoBars(r.auto).forEach(function(a){if(a.e<s0||a.s>e0)return;var s=a.s<s0?0:ix[a.s],e=a.e>e0?N-1:ix[a.e],e2=Math.max(e,s+tw(a.t)-1),l=0,ow=a.k==="conc"?"\u0001":"z"+a.z;while((OW[l]!=null&&OW[l]!==ow)||hitO(O[l],s,e2))l++;OW[l]=ow;(O[l]||(O[l]=[])).push([s,e2]);AUL.push(a);b.x.push({l:l,s:s,e:e,bar:true,c:a.c,t:a.t,au:AUL.length,cl:a.s<s0,cr:a.e>e0});if(l+1>b.nl)b.nl=l+1})}
   for(var i=pks.length-1;i>=0;i--){var v=NT[pks[i]][r.id];if(v!=null){b.n=v;break}}});
- return{days:dy,N:N,ix:ix,rows:R.map(function(r){return by[r.id]}),pk:pk}}
+ var BR=R.map(function(r){return by[r.id]});BR.forEach(function(b,i){var r=b.r,h=!!r.h;if(h&&VIEW==="w"){var o=null,p=BR[i-1],q=BR[i+1],sm=function(z){return z&&z.r.a===r.a&&z.r.d===r.d&&(z.r.e||"")===(r.e||"")};if(r.k==="계획"&&sm(q)&&q.r.k==="실행")o=q;else if(r.k==="실행"&&sm(p)&&p.r.k==="계획")o=p;if(b.x.length||(o&&o.x.length))h=false}b.hid=h});
+ return{days:dy,N:N,ix:ix,rows:BR,pk:pk}}
 function spans(R){var n=R.length,S=[],i,j;
  function ty(r){return r.nk?(r.e?4:3):!r.k?(r.d?1:0):r.e?4:r.d?3:2}
  for(i=0;i<n;i++)S.push({t:ty(R[i]),a:0,d:0,e:0});
@@ -213,8 +214,8 @@ function render(){if(!WID)return;M=model();var N=M.N,dy=M.days,mo=VIEW!=="w",yr=
  else{h+="<tr class='w'><th colspan=4 rowspan=3 style='font-size:20px'>구분</th>";["전주","금주","차주"].forEach(function(t,w){var q=wlab(addD(WID,(w-1)*7));h+="<th colspan=7 class='ws'>"+q.m+"월 "+q.n+"주 ("+t+")</th>"});
   h+="<th rowspan=3>비 고</th></tr><tr class='d'>";for(i=0;i<N;i++)h+="<th class='"+cls(i)+"' data-h='"+i+"' title='클릭: 휴일 음영 켜기/끄기'>"+DOWN[i%7]+"</th>";h+="</tr><tr class='n'>";for(i=0;i<N;i++)h+="<th class='"+cls(i)+"' data-h='"+i+"'>"+(+dy[i].slice(8))+"</th>";h+="</tr>"}
  h+="</thead><tbody>";
- var vis=M.rows.filter(function(b){return showHid||!b.r.h}),S=spans(vis.map(function(b){return b.r}));
- vis.forEach(function(b,vi){var r=b.r,s=S[vi],t=s.t;h+="<tr class='"+(r.k==="계획"?"p":"")+(r.h?" hid":"")+(t===0?" ms":"")+"' data-r='"+r.id+"'>";
+ var vis=M.rows.filter(function(b){return showHid||!b.hid}),S=spans(vis.map(function(b){return b.r}));
+ vis.forEach(function(b,vi){var r=b.r,s=S[vi],t=s.t;h+="<tr class='"+(r.k==="계획"?"p":"")+(b.hid?" hid":"")+(t===0?" ms":"")+"' data-r='"+r.id+"'>";
   if(t===0)h+="<td class='a' colspan=4 style='font-size:13px'>"+esc(r.a)+"</td>";
   else{var a0=r.a?0:1;if(r.a&&s.a)h+="<td class='a' rowspan="+s.a+(t===2?" colspan=3":"")+">"+esc(r.a)+"</td>";
    if(t===2&&!r.a&&s.a)h+="<td class='a' rowspan="+s.a+" colspan=3></td>";
@@ -325,7 +326,7 @@ function xSheet(wb,Mo,view,img){var mo=view==="m",N=Mo.N,dy=Mo.days,LC=mo?{a:[1,
   for(i=0;i<N;i++){var dw=i%7,sh=dw===0||D.hol[dy[i]],fc=sh?"FF0000":dw===6?"00B0F0":"000000";[7,8].forEach(function(r){var c=ws.getCell(r,7+i);c.value=r===7?DOWN[dw]:+dy[i].slice(8);c.font=F(20,fc);c.alignment={horizontal:"center",vertical:"middle"};c.fill=fill(sh?"FDEADA":"F2F2F2");bd(r,7+i,{left:dw===0?"thin":"hair",right:dw===6?"thin":"hair",top:"hair",bottom:r===8?"thin":"hair"})})}
   HR=8;r0=9}
  var vis=Mo.rows,R=vis.map(function(b){return b.r}),S=spans(R),R0=[],R1=[],r=r0,LR=mo?[30,12.95,9]:[35.1,15],tail=mo?0:15,fs=mo?{a:24,d:20,e:20,k:18,tx:14,n:12}:{a:26,d:20,e:20,k:16,tx:16,n:16},shade=mo?"D9D9D9":"FDEADA";
- vis.forEach(function(b,i){var n=b.nl*LR.length+(R[i].k?tail:0);R0.push(r);for(var j=0;j<n;j++){var row=ws.getRow(r+j);row.height=j<b.nl*LR.length?LR[j%LR.length]:tail;if(R[i].h)row.hidden=true}r+=n;R1.push(r-1)});var last=r-1;
+ vis.forEach(function(b,i){var n=b.nl*LR.length+(R[i].k?tail:0);R0.push(r);for(var j=0;j<n;j++){var row=ws.getRow(r+j);row.height=j<b.nl*LR.length?LR[j%LR.length]:tail;if(vis[i].hid)row.hidden=true}r+=n;R1.push(r-1)});var last=r-1;
  vis.forEach(function(b,i){var rw=R[i],s=S[i],t=s.t,ra=R0[i],rb=R1[i],tk=rw.k==="실행"?"hair":"thin",bk=rw.k==="계획"?"hair":"thin",ms=t===0,cream=ms?"FFF2CC":null,a0=rw.a?LC.d[0]:LC.a[0];
   if(t===0)lab(ra,LC.a[0],rb,LC.k[1],rw.a,20,{t:"thin",l:"medium",r:"thin",b:"thin"},null,null,cream);
   else{if(s.a&&(rw.a||t===2))lab(ra,LC.a[0],R1[i+s.a-1],t===2?LC.e[1]:LC.a[1],rw.a,rw.a==="Milestone"?20:fs.a,{t:"thin",l:"medium",r:"thin",b:"thin"});
@@ -347,7 +348,7 @@ function dl(buf,name){var a=document.createElement("a");a.href=URL.createObjectU
 function stamp(){var d=new Date;return String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")}
 function xbuf(){return loadLib().then(function(){return isz(imgPos()?IMG:"")}).then(function(im){var wb=new ExcelJS.Workbook;var Mo=model();if(XC)Mo.rows=xcomp(Mo.rows);xSheet(wb,Mo,VIEW,im);return wb.xlsx.writeBuffer()})}
 var XC=false;function xcomp(B){var out=[],i=0,sm=function(a,b){return a.r.a===b.r.a&&a.r.d===b.r.d&&(a.r.e||"")===(b.r.e||"")},nz=function(b){return b.x.length>0},fit=function(b){var n=1;b.x.forEach(function(q){if(q.l+1>n)n=q.l+1});var c={};for(var k in b)c[k]=b[k];c.nl=n;return c};
- while(i<B.length){var b=B[i],nx=B[i+1];if(b.r.k==="계획"&&nx&&nx.r.k==="실행"&&sm(b,nx)){if(!b.r.h&&(nz(b)||nz(nx)))out.push(fit(b),fit(nx));i+=2;continue}if(!b.r.h&&(!b.r.k||nz(b)))out.push(fit(b));i++}return out}
+ while(i<B.length){var b=B[i],nx=B[i+1];if(b.r.k==="계획"&&nx&&nx.r.k==="실행"&&sm(b,nx)){if(!b.hid&&(nz(b)||nz(nx)))out.push(fit(b),fit(nx));i+=2;continue}if(!b.hid&&(!b.r.k||nz(b)))out.push(fit(b));i++}return out}
 function xOne(){if(VIEW==="y"){toast("연간공정표 엑셀 내보내기는 아직 준비 중입니다",3000);return Promise.resolve()}toast("엑셀 파일을 만드는 중…",8000);var l=wlab(WID),nm=VIEW==="m"?"월간공정표_"+YM.slice(2,4)+"년"+(+YM.slice(5))+"월":"상봉_주간공정표_"+l.m+"월"+l.n+"주차";return xbuf().then(function(buf){dl(buf,nm+"-"+stamp()+".xlsx");toast("엑셀 파일을 내려받았습니다")}).catch(function(e){toast("엑셀 내보내기 실패: "+e.message,4000)})}
 var inFrame=false;try{inFrame=window.self!==window.top}catch(e){inFrame=true}
 function selfUrl(x){return location.href.split("#")[0]+"#"+VIEW+"="+(VIEW==="w"?WID:VIEW==="y"?"1":YM+(MR!=="3"?"&r="+MR:""))+(x?"&xls="+(XC?2:1):"")}
