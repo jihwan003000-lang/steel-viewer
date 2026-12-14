@@ -58,14 +58,22 @@ function PLerr(t){var e=document.getElementById("st");if(e){e.textContent=t;e.st
 function PLdong(z){return /^3-\d구역/.test(z)?"202동":/^4구역/.test(z)?"102동":/^2(-1)?구역/.test(z)?"101동":""}
 function PLdd(a,b){return Math.round((new Date(a+"T00:00:00")-new Date(b+"T00:00:00"))/864e5)}
 function PLadd(d,n){var x=new Date(d+"T00:00:00");x.setDate(x.getDate()+n);return x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2)+"-"+("0"+x.getDate()).slice(-2)}
-/* 3D 현황 타설 기록 -> 대장: 빈 칸만 채움 */
-function PLm3(){if(!PL3||!PLlive)return;var R=PL.rows,ids=Object.keys(R);Object.keys(PL3).forEach(function(pid){var p=PL3[pid];if(!p||!p.d)return;var id=null;
+/* 제목에서 구역·층·차수 읽기 ("2구역 2차분 1F" = "2구역 1F 2차") */
+function PLnz(t){t=String(t||"").replace(/1FL/g,"1F");var z=/(\d(?:-\d)?구역)/.exec(t);if(!z)return null;var f=/(B\d+F|\d+F)/.exec(t),h=/(\d+)\s*차/.exec(t);return{k:z[1]+" "+(f?f[1]:"1F"),h:h?+h[1]:0}}
+function PLsame(a,b){var x=PLnz(a),y=PLnz(b);return x&&y?x.k===y.k&&x.h===y.h:a===b}
+/* 3D 현황 타설 기록 -> 대장: 같은 구역·층을 나눠 치면 날짜순으로 1차, 2차… 빈 칸만 채움 */
+function PLm3(){if(!PL3||!PLlive)return;var R=PL.rows,ids=Object.keys(R),K={},G={},P=Object.keys(PL3).filter(function(i){return PL3[i]&&PL3[i].d});
+var ord=function(a,b){return PL3[a].d<PL3[b].d?-1:PL3[a].d>PL3[b].d?1:a<b?-1:1};P.sort(ord);
+P.forEach(function(i){var p=PL3[i],z=(p.z||"").split(",")[0].split(":")[0];K[i]=z?z+" "+(p.fl||"1F"):"";if(K[i])(G[K[i]]=G[K[i]]||[]).push(i)});
+var linked=function(r){return r.ci&&PL3[r.ci]&&PL3[r.ci].d};
+P.forEach(function(pid){var p=PL3[pid],key=K[pid],n=key?G[key].indexOf(pid)+1:0,N=key?G[key].length:0,id=null;
 ids.forEach(function(i){if(R[i]&&R[i].ci===pid)id=i});
-if(!id){var z=(p.z||"").split(",")[0].split(":")[0],key=z?z+" "+(p.fl||"1F"):"",C=key?ids.filter(function(i){var r=R[i];return r&&!r.ci&&r.t&&(r.t===key||r.t.indexOf(key+" ")===0)}):[];
-id=C.filter(function(i){return R[i].d===p.d})[0]||null;
-if(!id){var best=11;C.forEach(function(i){var r=R[i];if(r.d||!r.p)return;var g=Math.abs(PLdd(r.p,p.d));if(g<best){best=g;id=i}})}
-if(!id){id="c_"+PLkey(pid);if(!R[id]){var t=key||"타설",dup=ids.some(function(i){return R[i]&&R[i].t===t});if(dup||!key)t+=" ("+p.d.slice(5,7)+"/"+p.d.slice(8)+" 타설)";var b=PLdong(z);R[id]={};var f0={t:t,o:Date.now()};if(b)f0.b=b;PLset(id,f0);ids.push(id)}}}
+if(!id){var best=99;if(key)ids.forEach(function(i){var r=R[i];if(!r||!r.t||linked(r))return;var x=PLnz(r.t);if(!x||x.k!==key)return;var h=x.h,s;
+if(r.d){if(r.d!==p.d)return;s=h===n?0:h?2:1}else{var g=r.p?Math.abs(PLdd(r.p,p.d)):(h===n?0:99);if(g>10)return;s=10+g+(h===n?0:h?8:3)}
+if(s<best){best=s;id=i}});
+if(!id){id="c_"+PLkey(pid);if(!R[id]){var t=key?key+(N>1?" "+n+"차":""):"타설",dup=ids.some(function(i){return R[i]&&R[i].t===t});if(dup||!key)t+=" ("+p.d.slice(5,7)+"/"+p.d.slice(8)+" 타설)";var b=PLdong(key.split(" ")[0]);R[id]={};var f0={t:t,o:Date.now()};if(b)f0.b=b;PLset(id,f0);ids.push(id)}}}
 var r=R[id],f={};if(r.ci!==pid)f.ci=pid;if(!r.d)f.d=p.d;if(!r.s&&p.s)f.s=p.s;if(!r.q&&p.q>0)f.q=p.q;if(!r.m&&p.n)f.m=p.n;if(!r.k||!r.k.length)f.k=p.nz>0?(p.nw>0?["슬래브","단차벽체"]:["슬래브"]):["단차벽체"];
+if(key&&N>1&&r.t&&(r.t===key||r.t===key+" ("+p.d.slice(5,7)+"/"+p.d.slice(8)+" 타설)")){var nt=key+" "+n+"차";if(!ids.some(function(i){return i!==id&&R[i]&&R[i].t===nt}))f.t=nt}
 if(Object.keys(f).length)PLset(id,f)})}
 /* 공정표 계획 -> 타설예정일 */
 var PLZR=/(\d(?:-\d)?구역)\s*(B\d+F|\d+F)?/g;
@@ -74,13 +82,16 @@ function PLcalc(){var W=PLitems("w","w26"),M=PLitems("m","m36"),rows=[],ks={};Ob
 Object.keys(ks).sort().forEach(function(k){if(W[k]){var by={};W[k].forEach(function(x){var b=by[x[1]]||(by[x[1]]=[x[0],[]]);if(x[0]>b[0]){b[0]=x[0];b[1]=[]}if(x[0]===b[0])b[1].push(x[2])});Object.keys(by).sort(function(a,b){return by[a][0]<by[b][0]?-1:1}).forEach(function(ph){rows.push([k+(ph?" "+ph+"차":""),by[ph][0],"주간",by[ph][1]])})}
 else{var mm=[];M[k].slice().sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:0}).forEach(function(x){if(!mm.length||PLdd(x[0],mm[mm.length-1][0])>3)mm.push([x[0],x[1]]);else mm[mm.length-1]=[x[0],x[1]||mm[mm.length-1][1]]});mm.forEach(function(x,i){rows.push([k+(x[1]?" "+x[1]+"차":(mm.length>1?" ("+(i+1)+"차)":"")),x[0],"월간",[]])})}});
 return PLplan=rows}
-function PLms(){if(!PLE||!PLlive)return;var R=PL.rows;PLcalc().forEach(function(pl){var T=pl[0],S=pl[1],id=null;Object.keys(R).forEach(function(i){if(R[i]&&R[i].t===T)id=i});
+function PLfind(T,S){var R=PL.rows,x=PLnz(T),ex=null,nm=null,cov=null;Object.keys(R).forEach(function(i){var r=R[i];if(!r||!r.t)return;if(r.t===T){if(!ex||R[ex].d||R[ex].c)ex=i;return}var y=PLnz(r.t);if(!x||!y||x.k!==y.k)return;
+if(x.h===y.h){if(!nm||R[nm].d||R[nm].c)nm=i}else if((!x.h&&y.h)||(x.h&&!y.h&&S&&(r.d===S||r.p===S)))cov=i});return ex||nm||(cov?"~"+cov:null)}
+function PLms(){if(!PLE||!PLlive)return;var R=PL.rows;PLcalc().forEach(function(pl){var T=pl[0],S=pl[1],id=PLfind(T,S);
+if(id&&id.charAt(0)==="~")return;
 if(!id){var z=/^\S+/.exec(T)[0],f={t:T,p:S,pl:S,o:Date.now()},b=PLdong(z);if(b)f.b=b;id="s_"+PLkey(T);R[id]={};PLset(id,f);return}
 var r=R[id];if(r.d||r.c)return;if(!r.pl){var g={pl:S};if(!r.p)g.p=S;PLset(id,g);return}
 if(r.p===r.pl){if(S!==r.pl)PLset(id,{p:S,pl:S})}else if(r.p===S)PLset(id,{pl:S})})}
 /* 타설예정일 수정 -> 주간공정표 계획 */
 function PLwb(id,N){var r=PL.rows[id];if(!r||!PLE)return Promise.reject(new Error("공정표를 읽지 못했습니다"));var T=r.t||"";if(!/^\d(?:-\d)?구역/.test(T))return Promise.reject(new Error("타설부위가 구역 이름으로 시작하지 않아 공정표와 연결할 수 없습니다"));
-var pl=null;PLcalc().forEach(function(x){if(x[0]===T)pl=x});if(pl&&Math.abs(PLdd(N,pl[1]))>120)return Promise.reject(new Error("공정표 일정과 120일 넘게 차이 납니다"));
+var pl=null;PLcalc().forEach(function(x){if(x[0]===T||(!pl&&PLsame(x[0],T)))pl=x});if(pl&&Math.abs(PLdd(N,pl[1]))>120)return Promise.reject(new Error("공정표 일정과 120일 넘게 차이 납니다"));
 var patch={};if(pl&&pl[2]==="주간"&&pl[3].length){var dl=PLdd(N,pl[1]);pl[3].forEach(function(i){var v=PLE[i];patch["e/"+i+"/s"]=PLadd(v.s,dl);patch["e/"+i+"/e"]=PLadd(v.e||v.s,dl)})}
 else patch["e/e"+Date.now().toString(16)+"n0"]={c:"E46C0A",s:N,e:N,t:T+" 타설",w:"w26",lw:1};
 return PLsend("PATCH","sched",patch).then(function(){return PLget("sched/e")}).then(function(e){PLE=e;return PLset(id,{pl:N})})}
