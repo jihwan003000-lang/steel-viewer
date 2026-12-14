@@ -56,7 +56,7 @@ td.g{padding:0}
 .en .br i{position:absolute;top:-4px;bottom:-4px;width:6px;cursor:ew-resize}
 .en .br i.l{left:0}.en .br i.r{right:0}
 .en.cl .br{border-left:2px dashed #fff}
-.en.au .br{background:repeating-linear-gradient(135deg,#ff0000 0 5px,#ff7b7b 5px 8px)!important;cursor:help}
+.en.au .br{cursor:help}
 .en.au .tx{color:#111;cursor:help}
 .en.lk .tx::after{content:" ⇄";color:#2a6fd6;font-size:10px}
 .en.sel .br{outline:2px solid #111;outline-offset:1px}
@@ -306,7 +306,7 @@ function loadLib(){if(window.ExcelJS)return Promise.resolve();return new Promise
 function isz(src){return new Promise(function(ok){if(!src)return ok(null);var im=new Image;im.onload=function(){ok({src:src,w:im.naturalWidth,h:im.naturalHeight})};im.onerror=function(){ok(null)};im.src=src})}
 function xSheet(wb,Mo,view,img){var mo=view==="m",N=Mo.N,dy=Mo.days,LC=mo?{a:[1,1],d:[2,2],e:[3,3],k:[4,4]}:{a:[1,3],d:[4,4],e:[5,5],k:[6,6]},C0=mo?5:7,NC=C0+N,l=wlab(WID),name=mo?YM.slice(2,4)+"년"+(+YM.slice(5))+"월":l.m+"월"+l.n+"주차",i;
  var ws=wb.addWorksheet(name,{views:[{style:"pageBreakPreview",zoomScale:40,zoomScaleNormal:40,showGridLines:false}],pageSetup:{paperSize:8,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,margins:mo?{left:.236,right:.236,top:.55,bottom:.3,header:.3,footer:0}:{left:0,right:0,top:.354,bottom:.157,header:.315,footer:0}}});
- (mo?[17.6,9.6,18,18]:[5.4,14.3,13.5,41.2,33.2,18]).forEach(function(w,i){ws.getColumn(i+1).width=w});var DWc=mo?5.6:25.6,NWc=mo?64.1:86;for(i=0;i<N;i++)ws.getColumn(C0+i).width=DWc;ws.getColumn(NC).width=NWc;
+ (mo?[17.6,9.6,18,18]:[4.8,12.5,11.96,38.35,30.7,16.24]).forEach(function(w,i){ws.getColumn(i+1).width=w});var DWc=mo?5.6:25.6,NWc=mo?64.1:88.4;for(i=0;i<N;i++)ws.getColumn(C0+i).width=DWc;ws.getColumn(NC).width=NWc;
  var F=function(sz,col,b){var f={name:XF,size:sz};if(col)f.color={argb:"FF"+col};if(b)f.bold=true;return f},fill=function(c){return{type:"pattern",pattern:"solid",fgColor:{argb:"FF"+c}}},AL={horizontal:"center",vertical:"middle",wrapText:true};
  function bd(r,c,o){var cell=ws.getCell(r,c),b=Object.assign({},cell.border||{});for(var k in o)if(o[k])b[k]={style:o[k]};cell.border=b}
  function box(r1,c1,r2,c2,o){for(var r=r1;r<=r2;r++)for(var c=c1;c<=c2;c++)bd(r,c,{top:r===r1?o.t:null,bottom:r===r2?o.b:null,left:c===c1?o.l:null,right:c===c2?o.r:null})}
@@ -319,24 +319,24 @@ function xSheet(wb,Mo,view,img){var mo=view==="m",N=Mo.N,dy=Mo.days,LC=mo?{a:[1,
   a=0;while(a<N){b=a;while(b+1<N&&dy[b+1].slice(0,7)===dy[a].slice(0,7))b++;lab(5,C0+a,5,C0+b,(+dy[a].slice(5,7))+"월",28,{t:"thin",l:"thin",r:"thin",b:"thin"},null,"FFFFFF",G,true);a=b+1}
   for(i=0;i<N;i++){var g=pd(dy[i]).getDay(),c=ws.getCell(6,C0+i);c.value=+dy[i].slice(8);c.font=F(14,g===0||D.hol[dy[i]]?"FF0000":g===6?"0070C0":"FFFFFF");c.alignment={horizontal:"center",vertical:"middle"};c.fill=fill(G);bd(6,C0+i,{left:dy[i].slice(8)==="01"?"thin":"hair",right:"hair",top:"thin",bottom:"thin"})}
   HR=6;r0=7}
- else{[10.5,64.9,76.5,68.25,40.15,77,48,48].forEach(function(h,i){ws.getRow(i+1).height=h});ws.mergeCells(2,1,2,NC);ws.mergeCells(3,1,3,NC);ws.mergeCells(4,1,4,NC);var t2=ws.getCell(3,1);t2.value="▣  주 간 공 정 표 ("+l.m+"월 "+l.n+"주차)";t2.font=F(60,"000000");t2.alignment={horizontal:"center",vertical:"middle"};
-  lab(6,1,8,6,"구분",36,{t:"medium",l:"medium",r:"thin",b:"thin"},null,null,"F2F2F2");
-  ["전주","금주","차주"].forEach(function(tt,w){var q=wlab(addD(WID,(w-1)*7));lab(6,7+w*7,6,13+w*7,q.m+"월 "+q.n+"주 ("+tt+")",36,{t:"medium",l:"thin",r:"thin",b:"hair"},null,null,"F2F2F2")});
-  lab(6,NC,8,NC,"비  고",34,{t:"medium",l:"thin",r:"medium",b:"thin"},null,null,"F2F2F2");
-  for(i=0;i<N;i++){var dw=i%7,sh=dw===0||D.hol[dy[i]],fc=sh?"FF0000":dw===6?"00B0F0":"000000";[7,8].forEach(function(r){var c=ws.getCell(r,7+i);c.value=r===7?DOWN[dw]:+dy[i].slice(8);c.font=F(26,fc);c.alignment={horizontal:"center",vertical:"middle"};c.fill=fill(sh?"FDEADA":"F2F2F2");bd(r,7+i,{left:dw===0?"thin":"hair",right:dw===6?"thin":"hair",top:"hair",bottom:r===8?"thin":"hair"})})}
+ else{[10.5,64.9,76.5,68.25,30,75.8,49,49].forEach(function(h,i){ws.getRow(i+1).height=h});ws.mergeCells(2,1,2,NC);ws.mergeCells(3,1,3,NC);ws.mergeCells(4,1,4,NC);var t2=ws.getCell(3,1);t2.value="▣  주 간 공 정 표 ("+l.m+"월 "+l.n+"주차)";t2.font=F(72,"000000",true);t2.alignment={horizontal:"center",vertical:"middle"};
+  lab(6,1,8,6,"구분",48,{t:"medium",l:"medium",r:"thin",b:"thin"},null,null,"F2F2F2");
+  ["전주","금주","차주"].forEach(function(tt,w){var q=wlab(addD(WID,(w-1)*7));lab(6,7+w*7,6,13+w*7,q.m+"월 "+q.n+"주 ("+tt+")",41,{t:"medium",l:"thin",r:"thin",b:"hair"},null,null,"F2F2F2")});
+  lab(6,NC,8,NC,"비  고",41,{t:"medium",l:"thin",r:"medium",b:"thin"},null,null,"F2F2F2");
+  for(i=0;i<N;i++){var dw=i%7,sh=dw===0||D.hol[dy[i]],fc=sh?"FF0000":dw===6?"00B0F0":"000000";[7,8].forEach(function(r){var c=ws.getCell(r,7+i);c.value=r===7?DOWN[dw]:+dy[i].slice(8);c.font=F(29,fc);c.alignment={horizontal:"center",vertical:"middle"};c.fill=fill(sh?"FDEADA":"F2F2F2");bd(r,7+i,{left:dw===0?"thin":"hair",right:dw===6?"thin":"hair",top:"hair",bottom:r===8?"thin":"hair"})})}
   HR=8;r0=9}
- var vis=Mo.rows,R=vis.map(function(b){return b.r}),S=spans(R),R0=[],R1=[],r=r0,LR=mo?[30,12.95,9]:[46,22],tail=0,fs=mo?{a:24,d:20,e:20,k:18,tx:14,n:12}:{a:30,d:28,e:28,k:24,tx:24,n:22},shade=mo?"D9D9D9":"FDEADA";
+ var vis=Mo.rows,R=vis.map(function(b){return b.r}),S=spans(R),R0=[],R1=[],r=r0,LR=mo?[30,12.95,9]:[49,20],tail=0,fs=mo?{a:24,d:20,e:20,k:18,tx:14,n:12}:{a:37,d:32,e:32,k:29,tx:28,n:28},shade=mo?"D9D9D9":"FDEADA";
  vis.forEach(function(b,i){var n=b.nl*LR.length+(R[i].k?tail:0);R0.push(r);for(var j=0;j<n;j++){var row=ws.getRow(r+j);row.height=j<b.nl*LR.length?LR[j%LR.length]:tail;if(vis[i].hid)row.hidden=true}r+=n;R1.push(r-1)});var last=r-1;
  vis.forEach(function(b,i){var rw=R[i],s=S[i],t=s.t,ra=R0[i],rb=R1[i],tk=rw.k==="실행"?"hair":"thin",bk=rw.k==="계획"?"hair":"thin",ms=t===0,cream=ms?"FFF2CC":null,a0=rw.a?LC.d[0]:LC.a[0];
-  if(t===0)lab(ra,LC.a[0],rb,LC.k[1],rw.a,mo?20:28,{t:"thin",l:"medium",r:"thin",b:"thin"},null,null,cream);
+  if(t===0)lab(ra,LC.a[0],rb,LC.k[1],rw.a,mo?20:37,{t:"thin",l:"medium",r:"thin",b:"thin"},null,null,cream);
   else{if(s.a&&(rw.a||t===2))lab(ra,LC.a[0],R1[i+s.a-1],t===2?LC.e[1]:LC.a[1],rw.a,rw.a==="Milestone"?(mo?20:28):fs.a,{t:"thin",l:"medium",r:"thin",b:"thin"});
-   if(t===1)lab(ra,a0,rb,LC.k[1],rw.d,mo?18:28,{t:"thin",l:rw.a?"thin":"medium",r:"thin",b:"thin"});
+   if(t===1)lab(ra,a0,rb,LC.k[1],rw.d,mo?18:32,{t:"thin",l:rw.a?"thin":"medium",r:"thin",b:"thin"});
    if(t===3&&s.d)lab(ra,a0,R1[i+s.d-1],LC.e[1],rw.d,fs.d,{t:"thin",l:rw.a?"thin":"medium",r:"thin",b:"thin"});
    if(t===4){if(s.d)lab(ra,a0,R1[i+s.d-1],LC.d[1],rw.d,fs.d,{t:"thin",l:rw.a?"thin":"medium",r:"thin",b:"thin"});if(s.e)lab(ra,LC.e[0],R1[i+s.e-1],LC.e[1],rw.e,fs.e,{t:"thin",l:"thin",r:"thin",b:"thin"})}
    if(rw.k)lab(ra,LC.k[0],rb,LC.k[1],rw.k,fs.k,{t:tk,l:"thin",r:"thin",b:bk})}
   var tt=rw.k?tk:"thin",bb=rw.k?bk:"thin";lab(ra,NC,rb,NC,b.n||null,fs.n,{t:tt,l:"thin",r:"medium",b:bb},{horizontal:"left",vertical:"middle",wrapText:true},null,cream);
   for(var rr=ra;rr<=rb;rr++)for(var d=0;d<N;d++){var c=ws.getCell(rr,C0+d),g=pd(dy[d]).getDay(),ws0=mo?dy[d].slice(8)==="01":g===0,we=mo?false:g===6;c.font=F(fs.tx);c.alignment={horizontal:"left",vertical:"middle"};c.fill=fill(ms?"FFF2CC":g===0||D.hol[dy[d]]?shade:"FFFFFF");bd(rr,C0+d,{left:ws0?"thin":"hair",right:we?"thin":"hair",top:rr===ra?tt:null,bottom:rr===rb?bb:null})}
-  b.x.forEach(function(e){var tr=ra+e.l*LR.length;if(tr>rb)return;if(e.t){var c=ws.getCell(tr,C0+e.s);c.value=(ms&&!e.bar?"▼ ":"")+e.t;if(ms&&mo){c.font=F(16)}}if(e.bar)for(var d=e.s;d<=e.e;d++){if(!mo&&pd(dy[d]).getDay()===0)continue;ws.getCell(tr+1,C0+d).fill=e.au?{type:"pattern",pattern:"darkUp",fgColor:{argb:"FF"+e.c},bgColor:{argb:"FFFFFFFF"}}:fill(e.c)}})});
+  b.x.forEach(function(e){var tr=ra+e.l*LR.length;if(tr>rb)return;if(e.t){var c=ws.getCell(tr,C0+e.s);c.value=(ms&&!e.bar?"▼ ":"")+e.t;if(ms&&mo){c.font=F(16)}}if(e.bar)for(var d=e.s;d<=e.e;d++){if(!mo&&pd(dy[d]).getDay()===0)continue;ws.getCell(tr+1,C0+d).fill=fill(e.c)}})});
  var colL=function(n){var s="";while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
  if(!mo){ws.getRow(last+1).height=67;ws.getRow(last+2).height=67;ws.mergeCells(last+1,1,last+2,NC);box(last+1,1,last+2,NC,{t:"medium",l:"medium",r:"medium",b:"medium"});last+=2}else box(last,1,last,NC,{b:"medium"});
  ws.pageSetup.printArea="A2:"+colL(NC)+last;ws.pageSetup.printTitlesRow="2:"+HR;
