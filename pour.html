@@ -20,7 +20,7 @@ td input{font:inherit;color:inherit;border:0;outline:2px solid #2383e2;outline-o
 <div id="top"><div class="tab on" data-t="0">▦ 타설 예정</div><div class="tab" data-t="1">▦ 전체 일정</div><span id="st">불러오는 중…</span></div>
 <div id="flt"><select id="fb"></select><select id="fk"></select><select id="fs"></select><select id="fc"><option value="">타설완료 전체</option><option value="1">완료</option><option value="0">미완료</option></select></div>
 <div id="tb"></div><div id="pop"></div>
-<script>if(/[?&]light\b/.test(location.search))document.documentElement.className="light"</script><script>/* shared pour-ledger store: steel-status/plog/rows/<id> = {t,b,p,pl,d,k,s,q,m,c,ci,o} */
+<script>if(/[?&]light\b/.test(location.search))document.documentElement.className="light"</script><script>/* shared pour-ledger store: steel-status/plog/rows/<id> = {t,b,p,pl,d,k,g,n,s,q,m,c,ci,o} (g=콘크리트 구분, n=규격) */
 var PLB="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/",PL={rows:{}},PL3=null,PLE=null,PLlive=0,PLhold=function(){return false},PLcb=function(){},PLt=0,PLplan=[];
 function PLget(p){return fetch(PLB+p+".json",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function PLsend(m,p,b){return fetch(PLB+p+".json",{method:m,body:JSON.stringify(b)}).then(function(r){if(!r.ok)throw new Error(r.status);return r})}
@@ -80,21 +80,21 @@ function PLtick(){clearTimeout(PLt);PLt=setTimeout(function(){if(PLhold()){PLtic
 function PLwatch(p,fn){var ok=0;try{var es=new EventSource(PLB+p+".json");var h=function(){ok=1;fn()};es.addEventListener("put",h);es.addEventListener("patch",h)}catch(e){}setInterval(function(){if(!ok||document.hidden===false&&es&&es.readyState===2)fn()},30000)}
 function PLinit(cb){PLcb=cb;PLwatch("plog",PLtick);PLwatch("pour",function(){PLget("pour").then(function(d){PL3=d;PLtick()}).catch(function(){})});var sc=function(){PLget("sched/e").then(function(e){PLE=e;PLtick()}).catch(function(){})};sc();setInterval(sc,60000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sc()})}
 </script><script>var COL=/[?&]light\b/.test(location.search)?{blue:"#d3e5ef",green:"#dbeddb",orange:"#fadec9",purple:"#e8deee",brown:"#eee0da",gray:"#e3e2e0",pink:"#f5e0e9",yellow:"#fdecc8",red:"#ffe2dd",def:"rgba(227,226,224,.5)"}:{blue:"#28456c",green:"#2b593f",orange:"#854c1d",purple:"#492f64",brown:"#603b2c",gray:"#5a5a5a",pink:"#69314c",yellow:"#89632a",red:"#6e3630",def:"#373737"};
-var OPT={b:[["101동","blue"],["102동","green"],["201동","orange"],["202동","purple"],["토목","brown"],["공통가설","gray"]],s:[["성신","blue"],["삼양","green"],["장원","orange"]],k:[["슬래브","blue"],["단차벽체","orange"],["벽체","brown"],["기둥","purple"],["보","green"],["기초","gray"],["계단","pink"],["램프","yellow"],["기타","def"]]};
-var COLS=[["t","타설부위","Aa",230],["b","동","◉",90],["p","타설예정일","▦",120],["d","타설일자","▦",120],["k","구분","☰",170],["s","공급사","◉",90],["q","수량(㎥)","#",90],["m","비고","≡",280],["c","타설완료","☑",80]];
+var OPT={b:[["101동","blue"],["102동","green"],["201동","orange"],["202동","purple"],["토목","brown"],["공통가설","gray"]],s:[["성신","blue"],["삼양","green"],["장원","orange"]],k:[["슬래브","blue"],["단차벽체","orange"],["벽체","brown"],["기둥","purple"],["보","green"],["기초","gray"],["계단","pink"],["램프","yellow"],["기타","def"]],g:[["일반콘크리트","blue"],["내한콘크리트","purple"],["매스콘크리트","orange"]],n:[["25-30-180","blue"],["25-33-180","green"],["25-35-180","orange"],["25-30-210","purple"]]};
+var COLS=[["t","타설부위","Aa",230],["b","동","◉",90],["p","타설예정일","▦",120],["d","타설일자","▦",120],["k","구분","☰",170],["g","콘크리트 구분","◉",120],["n","규격","◉",100],["s","공급사","◉",90],["q","수량(㎥)","#",90],["m","비고","≡",280],["c","타설완료","☑",80]];
 var TAB=0,FL={b:"",k:"",s:"",c:""},ED=null;
 function esc(s){var d=document.createElement("i");d.textContent=s==null?"":String(s);return d.innerHTML}
 function today(){var x=new Date();return x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2)+"-"+("0"+x.getDate()).slice(-2)}
 function chip(f,v){var c="def";OPT[f].forEach(function(o){if(o[0]===v)c=o[1]});return'<span class="chip" style="background:'+COL[c]+'">'+esc(v)+"</span>"}
 function opts(f){var L=OPT[f].map(function(o){return o[0]}),R=PL.rows;Object.keys(R).forEach(function(i){var v=R[i]&&R[i][f];(Array.isArray(v)?v:v?[v]:[]).forEach(function(x){if(L.indexOf(x)<0)L.push(x)})});return L}
 function fdate(s){return s?s.replace(/-/g,"/"):""}
-function cell(r,f){var v=r[f];if(f==="b"||f==="s")return v?chip(f,v):"";if(f==="k")return(v||[]).map(function(x){return chip("k",x)}).join("");if(f==="p"||f==="d")return esc(fdate(v));if(f==="c")return'<span class="cb'+(v?" on":"")+'">'+(v?"✓":"")+"</span>";if(f==="q")return v==null?"":esc(v);return esc(v)}
+function cell(r,f){var v=r[f];if(f==="b"||f==="s"||f==="g"||f==="n")return v?chip(f,v):"";if(f==="k")return(v||[]).map(function(x){return chip("k",x)}).join("");if(f==="p"||f==="d")return esc(fdate(v));if(f==="c")return'<span class="cb'+(v?" on":"")+'">'+(v?"✓":"")+"</span>";if(f==="q")return v==null?"":esc(v);return esc(v)}
 function list(){var R=PL.rows,t=today(),L=Object.keys(R).filter(function(i){return R[i]}).map(function(i){var r=R[i];r._id=i;return r});
 L=L.filter(function(r){if(TAB===0)return!r.c&&(!r.p||r.p<=t);if(FL.b&&r.b!==FL.b)return false;if(FL.s&&r.s!==FL.s)return false;if(FL.k&&(r.k||[]).indexOf(FL.k)<0)return false;if(FL.c&&(FL.c==="1")!==!!r.c)return false;return true});
 return L.sort(function(a,b){var x=a.p||a.d||"9",y=b.p||b.d||"9";return x<y?-1:x>y?1:(a.o||0)-(b.o||0)})}
 function draw(){if(ED)return;var L=list(),h='<table><thead><tr>'+COLS.map(function(c){return'<th style="width:'+c[3]+'px"><span class="ic">'+c[2]+"</span>"+c[1]+"</th>"}).join("")+'<th class="x"></th></tr></thead><tbody>';
 L.forEach(function(r){var wb=r.pl&&r.p&&r.p!==r.pl&&!r.d&&!r.c;h+='<tr data-id="'+esc(r._id)+'">'+COLS.map(function(c){return'<td data-f="'+c[0]+'"'+(c[0]==="q"?' class="num"':c[0]==="c"?' class="ctr"':"")+">"+cell(r,c[0])+(c[0]==="p"&&wb?'<span class="wb" title="공정표에 아직 반영되지 않은 날짜입니다. 눌러서 반영">⟳</span>':"")+"</td>"}).join("")+'<td class="x"><span class="del" title="행 삭제">🗑</span></td></tr>'});
-if(!L.length)h+='<tr><td colspan="10" class="empty">'+(TAB===0?"오늘까지 예정된 타설이 없습니다":"기록이 없습니다")+"</td></tr>";
+if(!L.length)h+='<tr><td colspan="12" class="empty">'+(TAB===0?"오늘까지 예정된 타설이 없습니다":"기록이 없습니다")+"</td></tr>";
 h+='</tbody></table><div id="new">+ 새 페이지</div><div id="cnt">'+L.length+"건</div>";document.getElementById("tb").innerHTML=h;
 var s=document.getElementById("st");s.style.color="";s.textContent=PLlive?"실시간 연결됨":"불러오는 중…";
 document.getElementById("flt").style.display=TAB?"flex":"none";
