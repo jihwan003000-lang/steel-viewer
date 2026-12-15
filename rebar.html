@@ -29,7 +29,7 @@ table.wt tr.tot td{font-weight:700;background:var(--hd)}.wn{color:#e0915a}.ok{co
 #dlg .mo{border:1px solid var(--ln);border-radius:6px;padding:10px 12px;margin-bottom:8px;cursor:pointer}#dlg .mo:hover{background:var(--hv2)}#dlg .mo b{display:block;pointer-events:none}#dlg .mo small{color:var(--mu2);pointer-events:none}#dlg .bt{margin-top:12px;overflow:hidden}#dlg .xb{float:right}#dlg .xb.pri{background:#2383e2;border-color:#2383e2;color:#fff}
 </style></head><body>
 <div id="top"><div class="tab on" data-t="">▦ 전체</div><span id="tabs"></span><span id="st">불러오는 중…</span></div>
-<div id="tb"></div><div id="pop"></div>
+<div id="tb"></div><iframe id="need" title="철근 소요량 분석" style="display:block;width:100%;height:420px;border:0;border-top:1px solid var(--ln);margin-top:18px" scrolling="no"></iframe><div id="pop"></div>
 <script>if(/[?&]light\b/.test(location.search))document.documentElement.className="light"</script>
 <script>
 var B="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/rblog",IL={rows:{}},ML=[],LIVE=0,ED=null,TAB="",FLR="",T=0,FT={d:"",sec:"",pt:"",g:"",dia:"",k:""};
@@ -208,4 +208,6 @@ function load(){if(ED)return;Promise.all([fetch(B+".json",{cache:"no-store"}).th
 var dl=document.createElement("datalist");dl.id="lens";dl.innerHTML=L0.map(function(v){return'<option value="'+v+'">'}).join("");document.body.appendChild(dl);
 draw();load();setInterval(function(){if(!document.hidden)load()},20000);document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
 try{if(window.top!==window)new BroadcastChannel("ssip-refresh").onmessage=function(){location.replace(location.href.split("#")[0].replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"")+(location.search?"&":"?")+"r="+Date.now())}}catch(e){}
+/* 철근 소요량 분석 (rbneed.html) 을 아래에 붙이고, 고른 구역·층을 맞춘다 */
+(function(){if(CAP)return;var fr=document.getElementById("need"),lt="",lf="";fr.src="rbneed.html?in=1"+(LT?"&light":"");setInterval(function(){try{var w=fr.contentWindow,d=w.document;if(!d||!d.body)return;var h=d.documentElement.scrollHeight;if(h&&Math.abs(h-fr.offsetHeight)>2)fr.style.height=h+"px";if(w.NSEL&&(lt!==TAB||lf!==FLR)){lt=TAB;lf=FLR;w.NSEL(TAB,FLR)}}catch(e){}},700)})();
 </script></body></html>
