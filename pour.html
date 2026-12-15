@@ -138,4 +138,4 @@ var td=t.closest("td[data-f]");if(td&&!ED)edit(td)},true);
 document.addEventListener("change",function(e){var m=/^f([bksc])$/.exec(e.target.id||"");if(m){FL[m[1]]=e.target.value;draw()}});
 if(AX&&!INF){TAB=1;document.querySelectorAll(".tab").forEach(function(x){x.classList.toggle("on",x.dataset.t==="1")})}
 PLhold=function(){return!!ED};PLinit(function(){draw();if(AX&&!INF&&PLlive){AX=0;xl()}});draw();
-</script></body></html>
+</script><script>try{if(window.top!==window)new BroadcastChannel("ssip-refresh").onmessage=function(){var u=new URL(location.href);u.searchParams.set("r",Date.now());location.replace(u.href)}}catch(e){}</script></body></html>

@@ -1,0 +1,7 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>새로고침</title>
+<style>html,body{margin:0;height:100%;font-family:"Malgun Gothic","Apple SD Gothic Neo","Segoe UI",sans-serif;background:#fff}
+.w{display:flex;align-items:center;gap:12px;padding:10px 12px;flex-wrap:wrap}
+button{height:40px;padding:0 20px;border:0;border-radius:8px;background:#1f3a5f;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+button:active{background:#16304f}#m{font-size:13px;color:#4a5263}</style></head><body>
+<div class="w"><button id="b">&#x21bb; 전체 새로고침</button><span id="m">이 페이지에 붙어 있는 3D 현황 · 공정표 · 자재 알림 · 생산성 분석 화면을 한 번에 새로 불러옵니다.</span></div>
+<script>document.getElementById("b").onclick=function(){var m=document.getElementById("m");try{var c=new BroadcastChannel("ssip-refresh");c.postMessage(Date.now());var t=new Date;m.textContent="새로고침 신호를 보냈습니다 ("+String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0")+":"+String(t.getSeconds()).padStart(2,"0")+"). 화면들이 다시 불러와집니다."}catch(e){m.textContent="이 브라우저에서는 새로고침 신호를 보낼 수 없습니다. Ctrl+R 을 눌러 주세요."}};</script></body></html>

@@ -386,4 +386,4 @@ function start(){try{var c=JSON.parse(ls("d")||"null");if(c){D=c;D.cfg=D.cfg||{w
  badge();if(BASE){listen();listenMain()}else{loaded=true;init2()}}
 window.SC={dbg:function(){return{D:D,view:VIEW,wid:WID,ym:YM,undo:UNDO.length,pend:Object.keys(PEND)}},load:function(d,img){for(var k in d)D[k]=k==="cfg"&&typeof d[k]=="string"?JSON.parse(d[k]):d[k];if(img)IMG=img;loaded=true;render()},go:function(v,p,r){VIEW=v;if(v==="w")WID=p;else YM=p;if(r)MR=r;render()},xbuf:function(c){XC=!!c;return xbuf().then(function(b){var u=new Uint8Array(b),s="";for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)})},model:function(){return model()},calc:function(){return AUcalc()},setY:function(o){Y=o;YC=null;render()}};
 start();
-</script></body></html>
+</script><script>try{if(window.top!==window)new BroadcastChannel("ssip-refresh").onmessage=function(){var u=new URL(location.href);u.searchParams.set("r",Date.now());location.replace(u.href)}}catch(e){}</script></body></html>

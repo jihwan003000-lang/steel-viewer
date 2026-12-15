@@ -71,4 +71,4 @@ ids.forEach(function(i,n){var r=R[i],v=[n+1,r.z,r.m,r.d?r.d.replace(/-/g,"/"):""
 ws.views=[{state:"frozen",ySplit:3}];return wb.xlsx.writeBuffer()}).then(function(buf){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download="주요자재알림_"+iso(new Date()).replace(/-/g,"")+".xlsx";document.body.appendChild(a);a.click();a.remove();st("엑셀 저장됨 ("+ids.length+"행)")}).catch(function(e){st("엑셀 내보내기 실패: "+(e&&e.message||e),"#ff7369")})}
 document.getElementById("xl").addEventListener("click",xl);
 load();watch("mlog/rows");watch("sched/e");watch("prod/r/k");
-</script></body></html>
+</script><script>try{if(window.top!==window)new BroadcastChannel("ssip-refresh").onmessage=function(){var u=new URL(location.href);u.searchParams.set("r",Date.now());location.replace(u.href)}}catch(e){}</script></body></html>
