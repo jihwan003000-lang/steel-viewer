@@ -209,5 +209,5 @@ var dl=document.createElement("datalist");dl.id="lens";dl.innerHTML=L0.map(funct
 draw();load();setInterval(function(){if(!document.hidden)load()},20000);document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
 try{if(window.top!==window)new BroadcastChannel("ssip-refresh").onmessage=function(){location.replace(location.href.split("#")[0].replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"")+(location.search?"&":"?")+"r="+Date.now())}}catch(e){}
 /* 철근 소요량 분석 (rbneed.html) 을 아래에 붙이고, 고른 구역·층을 맞춘다 */
-(function(){if(CAP)return;var fr=document.getElementById("need"),lt="",lf="";fr.src="rbneed.html?in=1"+(LT?"&light":"");setInterval(function(){try{var w=fr.contentWindow,d=w.document;if(!d||!d.body)return;var h=d.documentElement.scrollHeight;if(h&&Math.abs(h-fr.offsetHeight)>2)fr.style.height=h+"px";if(w.NSEL&&(lt!==TAB||lf!==FLR)){lt=TAB;lf=FLR;w.NSEL(TAB,FLR)}}catch(e){}},700)})();
+(function(){if(CAP)return;var fr=document.getElementById("need"),lt="",lf="";fr.src="rbneed.html?in=1&v=2"+(LT?"&light":"");setInterval(function(){try{var w=fr.contentWindow,d=w.document;if(!d||!d.body)return;var h=d.documentElement.scrollHeight;if(h&&Math.abs(h-fr.offsetHeight)>2)fr.style.height=h+"px";if(w.NSEL&&(lt!==TAB||lf!==FLR)){lt=TAB;lf=FLR;w.NSEL(TAB,FLR)}}catch(e){}},700)})();
 </script></body></html>
