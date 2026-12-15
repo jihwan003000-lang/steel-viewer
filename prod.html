@@ -128,5 +128,6 @@ var s=document.getElementById("st");s.style.color="";s.textContent="기준일 "+
 function load(){TD=iso(new Date());Promise.all([get("prod"),get("pour"),get("sched/e"),get("sched/hol"),get("pin"),get("mlog/rows")]).then(function(a){D={prod:a[0]||{},pour:a[1]||{},e:a[2]||{},hol:a[3]||{},pin:a[4]||{},ml:a[5]||{}};
 if(!D.prod.r){document.getElementById("st").textContent="3D 현황 화면을 한 번 열면 자료가 올라옵니다";document.getElementById("fc").innerHTML='<p class="sub">구역별 물량 자료가 아직 없습니다. 「현황관리 3D 모델링」 화면을 한 번 열어 주세요.</p>';return}draw()}).catch(function(e){var s=document.getElementById("st");s.textContent="불러오기 실패 — 다시 시도 중";s.style.color="#c0392b";setTimeout(load,8000)})}
 load();setInterval(load,300000);
-var wt=0;["mlog/rows","prod","sched/e"].forEach(function(p){try{var es=new EventSource(B+p+".json"),first=1,f=function(){if(first){first=0;return}clearTimeout(wt);wt=setTimeout(load,800)};es.addEventListener("put",f);es.addEventListener("patch",f)}catch(e){}});
+/* 실시간 연결 대신 주기적으로 다시 읽음 (브라우저 동시 연결 수 제한 때문) */
+setInterval(function(){if(!document.hidden)load()},60000);document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
 </script><script>try{if(window.top!==window)new BroadcastChannel("ssip-refresh").onmessage=function(){var u=new URL(location.href);u.searchParams.set("r",Date.now());location.replace(u.href)}}catch(e){}</script></body></html>
