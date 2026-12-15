@@ -1,0 +1,85 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>철근 소요량 분석</title><style>
+:root{--bg:#191919;--fg:rgba(255,255,255,.81);--ln:#2f2f2f;--mu:#9b9b9b;--mu2:#7f7f7f;--hv:#202020;--card:#202020;color-scheme:dark}html.light{--bg:#fff;--fg:#37352f;--ln:#e9e9e7;--mu:#787774;--mu2:#9b9a97;--hv:#f7f7f5;--card:#f7f7f5;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",Helvetica,Arial,sans-serif}
+#wrap{padding:10px 12px 30px;max-width:1500px}h2{font-size:16px;margin:26px 0 4px}h2 small{font-weight:400;color:var(--mu);font-size:12px;margin-left:8px}
+.sub{color:var(--mu);font-size:12.5px;margin:0 0 8px}#st{float:right;color:var(--mu2);font-size:12px}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:8px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:12px 14px}.card b{font-size:13px;color:var(--mu)}.card .v{font-size:22px;font-weight:700;margin:2px 0}.card .v small{font-size:12px;font-weight:400;color:var(--mu)}.card .d{font-size:12px;color:var(--mu)}
+.tb{overflow:auto}table{border-collapse:collapse;width:max-content;min-width:100%}
+th{text-align:left;font-weight:400;color:var(--mu);padding:7px 9px;border-bottom:1px solid var(--ln);white-space:nowrap;font-size:13px}
+td{padding:6px 9px;border-bottom:1px solid var(--ln);white-space:nowrap}td.r,th.r{text-align:right}tr:hover td{background:var(--hv)}
+.chip{display:inline-block;padding:0 7px;border-radius:3px;line-height:20px;font-size:13px}
+.late{background:#6e3630}.early{background:#2b593f}.ok{background:#28456c}.done{background:#373737;color:var(--mu)}.none{background:#373737;color:var(--mu)}.wait{background:#89632a}
+html.light .late{background:#ffe2dd}html.light .early{background:#dbeddb}html.light .ok{background:#d3e5ef}html.light .done,html.light .none{background:#e3e2e0}html.light .wait{background:#fdecc8}
+.bar{display:inline-block;width:70px;height:6px;background:var(--ln);border-radius:3px;vertical-align:middle;margin-right:6px;overflow:hidden}.bar i{display:block;height:100%;background:#2f9e5c}
+.mu{color:var(--mu)}ul.todo{margin:6px 0 0;padding-left:20px;color:var(--mu);font-size:13px}ul.todo b{color:var(--fg);font-weight:500}
+.kd{font-weight:600}
+</style></head><body><div id="wrap">
+#sel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 4px}#sel select,#sel input{background:var(--card);color:var(--fg);border:1px solid var(--ln);border-radius:6px;padding:5px 8px;font:inherit}#sel input{width:80px;text-align:right}#sel label{color:var(--mu);font-size:13px}
+td.hl{font-weight:700}tr.sum td{font-weight:600;border-top:2px solid var(--ln)}
+</style></head><body><div id="wrap">
+<span id="st">불러오는 중…</span>
+<h2 style="margin-top:4px">철근 소요량 분석 <small>공정표 「계획」 철근배근 일정 + 1인 1일 생산성 → 하루 필요 인원 · 하루 철근 소요</small></h2>
+<div id="sel"><label>구역</label><select id="sz"></select><label>층</label><select id="sf"></select><label style="margin-left:10px">적용 생산성 (t/인·일)</label><input id="sp" type="number" step="0.01" min="0" placeholder="자동"><span class="mu" id="spn" style="font-size:12.5px"></span></div>
+<div id="cards"></div>
+<div class="tb" id="tb" style="margin-top:12px"></div>
+<p class="sub" style="margin-top:10px">일정은 공정표 「계획」의 철근배근 줄(주간 우선, 없으면 월간)이며 작업일은 일요일·휴무일을 뺀 날입니다. 철근 물량은 주요 자재 알림의 철근 수량(철근 중량표 합계가 자동 입력)입니다. 하루 철근 소요 = 물량 ÷ 작업일수, 총 필요 인원 = 물량 ÷ 1인 1일 생산성, 하루 필요 인원 = 총 필요 인원 ÷ 작업일수(올림). 1인 1일 생산성은 생산성 분석과 같은 방식(반입 톤수 ÷ 일일작업 예정사항의 철근 출력인원)의 현장 평균이며, 「적용 생산성」에 숫자를 적으면 그 값으로 다시 계산합니다(이 화면에서만 적용). 「남은 기간」 값은 이미 투입한 인원만큼 작업이 끝났다고 보고 오늘부터 계획 종료일까지 필요한 양입니다. 「수량 묶음」으로 묶인 구역은 한 줄로 합쳐 계산합니다.</p>
+</div>
+<script>
+if(/[?&]light\b/.test(location.search))document.documentElement.className="light";
+var B="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/",D={},TD;
+function get(p){return fetch(B+p+".json",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+function esc(s){var d=document.createElement("i");d.textContent=s==null?"":String(s);return d.innerHTML}
+function iso(x){return x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2)+"-"+("0"+x.getDate()).slice(-2)}
+function dt(s){return new Date(s+"T00:00:00")}
+function fd(s){return s?s.slice(2).replace(/-/g,"."):""}
+function isWd(s){return dt(s).getDay()!==0&&!(D.hol&&D.hol[s])}
+function nextD(s,n){var x=dt(s);x.setDate(x.getDate()+n);return iso(x)}
+/* 작업일 수 (양 끝 포함) */
+function wdCount(a,b){if(!a||!b||a>b)return 0;var n=0,s=a,g=0;while(s<=b&&g++<2000){if(isWd(s))n++;s=nextD(s,1)}return n}
+/* s 를 1일째로 n 작업일째 날짜 */
+function wdAdd(s,n){var g=0;while(!isWd(s)&&g++<30)s=nextD(s,1);var c=1;g=0;while(c<n&&g++<3000){s=nextD(s,1);if(isWd(s))c++}return s}
+function calDiff(a,b){return Math.round((dt(a)-dt(b))/864e5)}
+function dec(k){try{return decodeURIComponent(k)}catch(e){return k}}
+var FL={"지상1층":"1F","지하1층":"B1F"},ZR=/(\d(?:-\d)?구역)\s*(B\d+F|\d+F)?/g;
+function man(n,d){return"총 "+fnum(n,n%1?1:0)+"명"+(d?' <span class=mu>('+d+"일, 일평균 "+fnum(n/d,1)+"명)</span>":"")}
+function fnum(v,d){return v==null||isNaN(v)?"-":(+v).toLocaleString("ko-KR",{minimumFractionDigits:d,maximumFractionDigits:d})}
+/* 공정표 계획: 종류별 (구역,층) -> {s,e} */
+function planOk(t,k){if(k==="s")return(/설치|용접/.test(t))&&!/역레이커|거셋|브라켓|좌대/.test(t);if(k==="rk")return/역레이커/.test(t)&&/설치/.test(t)&&!/브라켓|거셋/.test(t);if(k==="r")return t.replace(/ /g,"").indexOf("철근배근")>=0;if(k==="d")return t.indexOf("데크")>=0;return false}
+function planItems(key,rid,k){var o={},E=D.e||{};Object.keys(E).forEach(function(i){var v=E[i];if(!v||v[key]!==rid||!v.s)return;var t=String(v.t||"").replace(/\s+/g," ");if(!t||!planOk(t,k))return;var tt=t.replace(/1FL/g,"1F"),m,seen={};ZR.lastIndex=0;while((m=ZR.exec(tt))){if(/레이커/.test(t)&&!m[2]&&k!=="rk")continue;var kk=m[1]+"|"+(m[2]||"1F");if(seen[kk])continue;seen[kk]=1;(o[kk]=o[kk]||[]).push([v.s,v.e||v.s])}});return o}
+function plan(k){var W={s:["w22","m32"],rk:["w22","m32"],d:["w24","m34"],r:["w26","m36"]}[k],w=planItems("w",W[0],k),m=planItems("m",W[1],k),o={};
+Object.keys(w).concat(Object.keys(m)).forEach(function(z){if(o[z])return;var E=w[z]&&w[z].length?w[z]:m[z],L=E;o[z]={s:L.map(function(x){return x[0]}).sort()[0],e:E.map(function(x){return x[1]}).sort().pop(),src:w[z]&&w[z].length?"주간":"월간"}});return o}
+/* 일일작업 예정사항 출력인원 */
+function labor(kind,zone,fl,lo,hi,need){var L=(D.pin&&D.pin.lab)||[],b=(/\d(?:-\d)?구역/.exec(zone)||[])[0],rk=/레이커/.test(zone),n=0,ds={};if(!b)return{n:0,d:0};
+L.forEach(function(r){if(!r||!r.n||r.d<lo||r.d>hi||(r.z||[]).indexOf(b)<0)return;var t=r.t||"",f=(/(B\d+F)/.exec(t)||[])[1]||"1F";if(f!==fl)return;
+if(kind==="철골"){if(r.k!=="철골"||/레이커/.test(t)!==rk||/브라켓|거셋/.test(t))return}else if(kind==="데크"){if(r.k!=="데크")return}else if(need&&t.replace(/ /g,"").indexOf(need)<0)return;
+n+=r.n/(r.z.length||1);ds[r.d]=1});return{n:Math.round(n*10)/10,d:Object.keys(ds).length,dates:ds}}
+var SZ="",SF="",SP=0;
+function units(){var RB={};Object.keys(D.ml||{}).forEach(function(i){var r=D.ml[i];if(r&&r.m==="철근"&&r.z)RB[r.z+(RB[r.z]?" #"+i:"")]=r});var P=plan("r"),G={},own={};
+Object.keys(RB).forEach(function(nm){var v=RB[nm]||{},m=/(\d(?:-\d)?구역)\s*(B\d+F|\d+F)?/.exec(nm);if(!m)return;var zk=m[1]+"|"+(m[2]||"1F"),k=v.g?"묶음 "+v.g:zk,g=G[k]||(G[k]={fl:m[2]||"1F",q:0,nq:0,n:0,c:0,zs:[],grp:v.g||""});g.n++;if(g.zs.indexOf(zk)<0)g.zs.push(zk);own[zk]=1;if(v.q>0){g.q+=+v.q;g.nq++}if(v.c)g.c++});
+Object.keys(P).forEach(function(zk){if(!own[zk])G[zk]={fl:zk.split("|")[1],q:0,nq:0,n:0,c:0,zs:[zk],grp:""}});
+var U=Object.keys(G).map(function(k){var g=G[k],p=null,ld={},n=0;g.zs.forEach(function(zk){var q=P[zk];if(!q)return;p=p?{s:q.s<p.s?q.s:p.s,e:q.e>p.e?q.e:p.e,src:p.src===q.src?p.src:"주간·월간"}:{s:q.s,e:q.e,src:q.src};var x=zk.split("|"),y=labor("철근",x[0],x[1],nextD(q.s,-14),nextD(q.e,14),"철근");n+=y.n;for(var d in y.dates||{})ld[d]=1});
+g.p=p;g.W=p?wdCount(p.s,p.e):0;g.lab=Math.round(n*10)/10;g.ld=Object.keys(ld).length;g.full=g.q>0&&(g.grp||g.nq===g.n||!g.n);return g});
+var mq=0,mn=0;U.forEach(function(g){if(g.full&&g.lab&&g.n&&g.c===g.n){mq+=g.q;mn+=g.lab}});return{U:U,avg:mn?mq/mn:0,nAvg:U.filter(function(g){return g.full&&g.lab&&g.n&&g.c===g.n}).length}}
+function draw(){var R=units(),U=R.U,P=SP>0?SP:R.avg,zs={},fs={};U.forEach(function(g){g.zs.forEach(function(zk){var x=zk.split("|");zs[x[0]]=1;fs[x[1]]=1})});
+var opt=function(el,O,cur,all){el.innerHTML='<option value="">'+all+"</option>"+O.map(function(v){return"<option"+(v===cur?" selected":"")+">"+esc(v)+"</option>"}).join("")};
+opt(document.getElementById("sz"),Object.keys(zs).sort(function(a,b){return a.localeCompare(b,"ko",{numeric:true})}),SZ,"구역 전체");opt(document.getElementById("sf"),Object.keys(fs).sort(),SF,"층 전체");
+document.getElementById("spn").textContent=R.avg?"현장 평균 "+fnum(R.avg,2)+" t/인·일 (반입 완료 "+R.nAvg+"개 구간 실적)"+(SP>0?" → "+fnum(SP,2)+" 적용 중":""):"실적이 아직 없어 생산성을 직접 적어야 인원이 계산됩니다";
+var V=U.filter(function(g){return g.zs.some(function(zk){var x=zk.split("|");return(!SZ||x[0]===SZ)&&(!SF||x[1]===SF)})}).sort(function(a,b){return((a.p&&a.p.s)||"9")<((b.p&&b.p.s)||"9")?-1:1});
+var h='<table><thead><tr><th>구역</th><th>층</th><th>철근배근 계획</th><th class="r">작업일수</th><th class="r">철근 물량</th><th class="r">하루 철근 소요</th><th class="r">총 필요 인원</th><th class="r">하루 필요 인원</th><th class="r">실제 투입</th><th class="r">남은 작업일</th><th class="r">남은 기간<br>하루 필요 인원</th><th class="r">남은 기간<br>하루 철근 소요</th><th>상태</th></tr></thead><tbody>',tq=0,tm=0,C=null;
+V.forEach(function(g){var p=g.p,W=g.W,Q=g.q,md=Q&&P?Q/P:0,st,rw=0,rmd=0;
+if(p){var from=TD>p.s?TD:p.s;rw=TD>p.e?0:wdCount(from,p.e);rmd=md?Math.max(0,md-g.lab):0}
+if(!p)st='<span class="chip none">공정표 일정 없음</span>';else if(!Q)st='<span class="chip wait">중량표(물량) 필요</span>';else if(TD>p.e)st=md&&g.lab>=md*.95?'<span class="chip done">계획 기간 종료</span>':'<span class="chip late">계획 기간 지남</span>';else if(TD<p.s)st='<span class="chip ok">시작 전 D-'+calDiff(p.s,TD)+"</span>";else st='<span class="chip early">진행 중</span>';
+if(Q)tq+=Q;if(md)tm+=md;
+var o={dq:Q&&W?Q/W:0,md:md,dm:md&&W?Math.ceil(md/W):0,rw:rw,rdm:rmd&&rw?Math.ceil(rmd/rw):0,rdq:rmd&&rw?rmd*P/rw:0,g:g};if(V.length===1)C=o;
+h+="<tr><td>"+esc(g.zs.map(function(x){return x.split("|")[0]}).join(", "))+(g.grp?' <span class="mu">(묶음 '+esc(g.grp)+")</span>":"")+"</td><td>"+esc(g.fl)+"</td><td>"+(p?fd(p.s)+" ~ "+fd(p.e)+' <span class="mu">('+p.src+")</span>":'<span class="mu">-</span>')+'</td><td class="r">'+(W?W+"일":"-")+'</td><td class="r">'+(Q?fnum(Q,3)+" t"+(!g.full?' <span class="mu">(일부)</span>':""):'<span class="mu">-</span>')+'</td><td class="r hl">'+(o.dq?fnum(o.dq,2)+" t/일":"-")+'</td><td class="r">'+(md?fnum(md,1)+" 명":"-")+'</td><td class="r hl">'+(o.dm?o.dm+" 명/일":"-")+'</td><td class="r">'+(g.lab?fnum(g.lab,g.lab%1?1:0)+" 명 <span class=mu>("+g.ld+"일)</span>":'<span class="mu">-</span>')+'</td><td class="r">'+(p&&TD<=p.e?rw+"일":'<span class="mu">-</span>')+'</td><td class="r">'+(o.rdm?o.rdm+" 명/일":p&&TD<=p.e&&md&&!rmd?'<span class="mu">충족</span>':'<span class="mu">-</span>')+'</td><td class="r">'+(o.rdq?fnum(o.rdq,2)+" t/일":'<span class="mu">-</span>')+"</td><td>"+st+"</td></tr>"});
+if(!V.length)h+='<tr><td colspan="13" class="mu">해당하는 구간이 없습니다</td></tr>';else if(V.length>1)h+='<tr class="sum"><td>합계</td><td></td><td></td><td></td><td class="r">'+fnum(tq,3)+' t</td><td></td><td class="r">'+(tm?fnum(tm,1)+" 명":"-")+'</td><td colspan="6"></td></tr>';
+document.getElementById("tb").innerHTML=h+"</tbody></table>";
+var card=function(t,v,u,d){return'<div class="card"><b>'+t+'</b><div class="v">'+v+" <small>"+u+'</small></div><div class="d">'+d+"</div></div>"},c="";
+if(C){var g=C.g;c=card("하루 필요 인원",C.dm||"-","명/일",g.p?"총 "+(C.md?fnum(C.md,1):"-")+"명 ÷ 작업일 "+g.W+"일":"공정표 일정 없음")+card("하루 철근 소요",C.dq?fnum(C.dq,2):"-","t/일",g.q?"물량 "+fnum(g.q,3)+" t ÷ 작업일 "+g.W+"일":"철근 중량표를 만들면 계산됩니다")+card("남은 기간 하루 필요 인원",C.rdm||"-","명/일",g.p&&TD<=g.p.e?"남은 작업일 "+C.rw+"일 · 투입 "+fnum(g.lab,g.lab%1?1:0)+"명 반영":"계획 기간이 끝났습니다")+card("적용 생산성",P?fnum(P,2):"-","t/인·일",SP>0?"직접 입력한 값":"현장 평균")}
+document.getElementById("cards").innerHTML=c;
+var s=document.getElementById("st");s.style.color="";s.textContent="기준일 "+fd(TD)+" · "+new Date().toTimeString().slice(0,5)+" 갱신"}
+function load(){TD=iso(new Date());Promise.all([get("sched/e"),get("sched/hol"),get("pin"),get("mlog/rows")]).then(function(a){D={e:a[0]||{},hol:a[1]||{},pin:a[2]||{},ml:a[3]||{}};var x=document.activeElement;if(x&&x.id==="sp")return;draw()}).catch(function(){var s=document.getElementById("st");s.textContent="불러오기 실패 — 다시 시도 중";s.style.color="#c0392b";setTimeout(load,8000)})}
+document.getElementById("sz").onchange=function(e){SZ=e.target.value;draw()};document.getElementById("sf").onchange=function(e){SF=e.target.value;draw()};document.getElementById("sp").onchange=function(e){SP=+e.target.value||0;draw()};
+load();setInterval(function(){if(!document.hidden)load()},60000);document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
+</script><script>try{if(window.top!==window)new BroadcastChannel("ssip-refresh").onmessage=function(){var u=new URL(location.href);u.searchParams.set("r",Date.now());location.replace(u.href)}}catch(e){}</script></body></html>
