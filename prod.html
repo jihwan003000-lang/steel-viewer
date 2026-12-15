@@ -66,7 +66,7 @@ n+=r.n/(r.z.length||1);ds[r.d]=1});return{n:Math.round(n*10)/10,d:Object.keys(ds
 function rows(kind){var key=kind==="철골"?"s":"k",R=(D.prod.r||{})[key]||{},T=((D.prod.t||{})[key])||{},div=kind==="철골"?1000:1,out=[];
 Object.keys(R).forEach(function(k0){var k=dec(k0).split("|"),z=k[0],fl=FL[k[1]]||k[1]||"1F",v=R[k0],o={kind:kind,z:z,fl:fl,n:v[0],q:v[1]/div,nd:v[2],qd:v[3]/div,days:{}};
 Object.keys(T).forEach(function(t0){var t=dec(t0).split("|");if(t[1]!==z||t[2]!==k[1])return;var x=T[t0],lo=x[2]||t[0];o.days[t0]=[t[0],x[1]/div];if(!o.first||lo<o.first)o.first=lo;if(!o.last||t[0]>o.last)o.last=t[0]});
-o.rem=Math.max(0,o.q-o.qd);o.pct=o.q?o.qd/o.q*100:0;o.fin=o.n>0&&o.nd>=o.n;o.wd=o.first?wdCount(o.first,o.last):0;o.rate=o.wd?o.qd/o.wd:0;
+o.rem=Math.max(0,o.q-o.qd);o.pct=o.q?o.qd/o.q*100:0;o.fin=o.n>0&&(o.nd>=o.n||o.pct>=95);o.wd=o.first?wdCount(o.first,o.last):0;o.rate=o.wd?o.qd/o.wd:0;
 if(o.first){var hi=o.fin?o.last:TD,l=labor(kind,z,fl,kind==="데크"?nextD(o.first,-2):o.first,hi);o.lab=l;if(l.n){var q=0;Object.keys(o.days).forEach(function(i){var d=o.days[i][0];var lo2=Object.keys(l.dates).sort()[0];if(d>=lo2)q+=o.days[i][1]});o.labq=q;o.pmd=q/l.n}}
 out.push(o)});return out}
 function avgRate(L){var U=L.filter(function(o){return o.z!=="-"&&o.wd>=2&&o.pct>=50}).sort(function(a,b){return a.last<b.last?1:-1}).slice(0,4),q=0,d=0;U.forEach(function(o){q+=o.qd;d+=o.wd});return{r:d?q/d:0,n:U.length}}
