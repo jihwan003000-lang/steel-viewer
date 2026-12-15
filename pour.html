@@ -61,11 +61,11 @@ Object.keys(ks).sort().forEach(function(k){if(W[k]){var by={};W[k].forEach(funct
 else{var mm=[];M[k].slice().sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:0}).forEach(function(x){if(!mm.length||PLdd(x[0],mm[mm.length-1][0])>3)mm.push([x[0],x[1]]);else mm[mm.length-1]=[x[0],x[1]||mm[mm.length-1][1]]});mm.forEach(function(x,i){rows.push([k+(x[1]?" "+x[1]+"차":(mm.length>1?" ("+(i+1)+"차)":"")),x[0],"월간",[]])})}});
 return PLplan=rows}
 function PLfind(T,S){var R=PL.rows,x=PLnz(T),ex=null,nm=null,cov=null;Object.keys(R).forEach(function(i){var r=R[i];if(!r||!r.t)return;if(r.t===T){if(!ex||R[ex].d||R[ex].c)ex=i;return}var y=PLnz(r.t);if(!x||!y||x.k!==y.k)return;
-if(x.h===y.h){if(!nm||R[nm].d||R[nm].c)nm=i}else if((!x.h&&y.h&&(!(r.d||r.c)||(S&&(r.d===S||r.p===S))))||(x.h&&!y.h&&S&&(r.d===S||r.p===S)))cov=i});return ex||nm||(cov?"~"+cov:null)}
+if(x.h===y.h||(!x.h&&r.u&&!(r.d||r.c))){if(!nm||R[nm].d||R[nm].c)nm=i}else if((!x.h&&y.h&&(!(r.d||r.c)||(S&&(r.d===S||r.p===S))))||(x.h&&!y.h&&S&&(r.d===S||r.p===S)))cov=i});return ex||nm||(cov?"~"+cov:null)}
 function PLms(){if(!PLE||!PLlive)return;var R=PL.rows,hit={};PLcalc().forEach(function(pl){var T=pl[0],S=pl[1],id=PLfind(T,S);
 if(id&&id.charAt(0)==="~"){hit[id.slice(1)]=1;return}
 if(id)hit[id]=1;
-if(!id){var z=/^\S+/.exec(T)[0],f={t:T,p:S,pl:S,o:Date.now()},b=PLdong(z);if(b)f.b=b;id="s_"+PLkey(T);hit[id]=1;R[id]={};PLset(id,f);return}
+if(!id){var nz=PLnz(T),mx=0;if(nz&&!nz.h)Object.keys(R).forEach(function(i){var y=R[i]&&PLnz(R[i].t);if(y&&y.k===nz.k&&y.h>mx&&(R[i].d||R[i].c))mx=y.h});var z=/^\S+/.exec(T)[0],f={t:T,p:S,pl:S,o:Date.now()},b=PLdong(z);if(mx){T=f.t=T+" "+(mx+1)+"차";f.u=1}if(b)f.b=b;id="s_"+PLkey(T);hit[id]=1;R[id]={};PLset(id,f);return}
 var r=R[id];if(r.d||r.c)return;if(!r.pl){var g={pl:S};if(!r.p)g.p=S;PLset(id,g);return}
 if(r.p===r.pl){if(S!==r.pl)PLset(id,{p:S,pl:S})}else if(r.p===S)PLset(id,{pl:S})});
 /* 공정표에서 타설 계획이 지워짐: 공정표가 만든 빈 행은 지우고, 다른 행은 공정표가 채운 예정일만 비움 (타설 완료·3D 연결 행은 그대로) */
