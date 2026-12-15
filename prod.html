@@ -70,9 +70,11 @@ if(o.first){var hi=o.fin?o.last:TD,l=labor(kind,z,fl,o.first,hi);o.lab=l;if(l.n)
 out.push(o)});return out}
 function avgRate(L){var U=L.filter(function(o){return o.z!=="-"&&o.wd>=2&&o.pct>=50}).sort(function(a,b){return a.last<b.last?1:-1}).slice(0,4),q=0,d=0;U.forEach(function(o){q+=o.qd;d+=o.wd});return{r:d?q/d:0,n:U.length}}
 function siteAvg(key,div){var T=(D.prod.t||{})[key]||{},ds={},q=0,n=0;Object.keys(T).forEach(function(k){ds[dec(k).split("|")[0]]=1;q+=T[k][1]/div;n+=T[k][0]});var d=Object.keys(ds).length;return{r:d?q/d:0,d:d,q:q,n:n}}
-function forecast(L,kind){if(kind==="철골"){var P0=plan("s"),R0=plan("rk"),sa=siteAvg("s",1000),cum=0;L.forEach(function(o){var b=(/\d(?:-\d)?구역/.exec(o.z)||[])[0];o.plan=b?(/레이커/.test(o.z)?R0:P0)[b+"|"+o.fl]:null});
+/* 공정표에 막대가 없는 구역의 계획 기간 (직접 지정) */
+var PLANFIX={"3구역 순레이커|1F":{s:"2026-09-14",e:"2026-09-23",src:"직접 지정"}};
+function forecast(L,kind){if(kind==="철골"){var P0=plan("s"),R0=plan("rk"),sa=siteAvg("s",1000),cum=0;L.forEach(function(o){var b=(/\d(?:-\d)?구역/.exec(o.z)||[])[0];o.plan=PLANFIX[o.z+"|"+o.fl]||(b?(/레이커/.test(o.z)?R0:P0)[b+"|"+o.fl]:null)});
 L.filter(function(o){return!o.fin&&o.z!=="-"&&o.q&&sa.r}).sort(function(a,b){var x=a.plan?a.plan.e:"9",y=b.plan?b.plan.e:"9";return x<y?-1:x>y?1:0}).forEach(function(o){cum+=o.rem;o.useR=sa.r;o.useSrc="현장 일평균 · 계획 순서대로 누적";o.need=Math.max(1,Math.ceil(cum/sa.r));o.exp=wdAdd(TD,o.need);if(o.plan)o.diff=calDiff(o.exp,o.plan.e)});return{r:sa.r,n:0,sa:sa}}var P=plan(kind==="철골"?"s":"d"),PR=kind==="철골"?plan("rk"):{},g=avgRate(L);
-L.forEach(function(o){var b=(/\d(?:-\d)?구역/.exec(o.z)||[])[0];o.plan=b?(/레이커/.test(o.z)?PR:P)[b+"|"+o.fl]:null;if(o.fin||o.z==="-"||!o.q)return;
+L.forEach(function(o){var b=(/\d(?:-\d)?구역/.exec(o.z)||[])[0];o.plan=PLANFIX[o.z+"|"+o.fl]||(b?(/레이커/.test(o.z)?PR:P)[b+"|"+o.fl]:null);if(o.fin||o.z==="-"||!o.q)return;
 var own=o.wd>=3&&o.pct>=20;o.useR=own?o.rate:g.r;o.useSrc=own?"이 구역 실적":"최근 "+g.n+"개 구역 평균";if(!o.useR)return;
 o.need=Math.max(1,Math.ceil(o.rem/o.useR));var st=o.first?TD:(o.plan&&o.plan.s>TD?o.plan.s:TD);o.exp=wdAdd(st,o.need);if(o.plan)o.diff=calDiff(o.exp,o.plan.e)});return g}
 function stat(o){if(o.z==="-")return'<span class="chip none">구역 미지정</span>';if(o.fin)return'<span class="chip done">완료</span>';if(!o.exp)return'<span class="chip none">실적 부족</span>';if(!o.plan)return'<span class="chip none">계획 없음</span>';
