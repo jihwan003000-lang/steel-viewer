@@ -19,7 +19,7 @@ td.hl{font-weight:700}tr.sum td{font-weight:600;border-top:2px solid var(--ln)}
 </style></head><body><div id="wrap">
 <span id="st">불러오는 중…</span>
 <h2 style="margin-top:4px">철근 소요량 분석 <small>공정표 「계획」 철근배근 일정 + 1인 1일 생산성 → 하루 필요 인원 · 하루 철근 소요</small></h2>
-<div id="sel"><label>구역</label><select id="sz"></select><label>층</label><select id="sf"></select><label style="margin-left:10px">적용 생산성 (t/인·일)</label><input id="sp" type="number" step="0.01" min="0" placeholder="자동"><span class="mu" id="spn" style="font-size:12.5px"></span></div>
+<div id="sel"><label>구역</label><select id="sz"></select><label>층</label><select id="sf"></select><label style="margin-left:10px">적용 생산성 (t/인·일)</label><input id="sp" type="number" step="0.01" min="0" placeholder="자동"><span class="mu" id="spn" style="font-size:12.5px"></span><span id="tg" style="margin-left:auto;cursor:pointer;border:1px solid var(--ln);border-radius:6px;padding:4px 12px;font-weight:600"></span></div>
 <div id="cards"></div>
 <div class="tb" id="tb" style="margin-top:12px"></div>
 <p class="sub" style="margin-top:10px">일정은 공정표 「계획」의 철근배근 줄(주간 우선, 없으면 월간)이며 작업일은 일요일·휴무일을 뺀 날입니다. 철근 물량은 주요 자재 알림의 철근 수량(철근 중량표 합계가 자동 입력)입니다. 하루 철근 소요 = 물량 ÷ 작업일수, 총 필요 인원 = 물량 ÷ 1인 1일 생산성, 하루 필요 인원 = 총 필요 인원 ÷ 작업일수(올림). 1인 1일 생산성은 생산성 분석과 같은 방식(반입 톤수 ÷ 일일작업 예정사항의 철근 출력인원)의 현장 평균이며, 「적용 생산성」에 숫자를 적으면 그 값으로 다시 계산합니다(이 화면에서만 적용). 「남은 기간」 값은 이미 투입한 인원만큼 작업이 끝났다고 보고 오늘부터 계획 종료일까지 필요한 양입니다. 「수량 묶음」으로 묶인 구역은 한 줄로 합쳐 계산합니다. 강종·직경별 소요는 그 구간 철근 중량표의 강종·직경별 중량 비율로 나눈 대략값이며(중량이 많은 규격은 많이, 적은 규격은 적게)(UHD=SD600, SHD=SD500, HD=SD400, 끝에 S가 붙으면 내진), 중량표가 없는 구간은 현장 전체 중량표 비율로 추정합니다. 실제로는 부위·작업 순서에 따라 날마다 쓰는 강종이 달라집니다.</p>
@@ -53,7 +53,7 @@ function labor(kind,zone,fl,lo,hi,need){var L=(D.pin&&D.pin.lab)||[],b=(/\d(?:-\
 L.forEach(function(r){if(!r||!r.n||r.d<lo||r.d>hi||(r.z||[]).indexOf(b)<0)return;var t=r.t||"",f=(/(B\d+F)/.exec(t)||[])[1]||"1F";if(f!==fl)return;
 if(kind==="철골"){if(r.k!=="철골"||/레이커/.test(t)!==rk||/브라켓|거셋/.test(t))return}else if(kind==="데크"){if(r.k!=="데크")return}else if(need&&t.replace(/ /g,"").indexOf(need)<0)return;
 n+=r.n/(r.z.length||1);ds[r.d]=1});return{n:Math.round(n*10)/10,d:Object.keys(ds).length,dates:ds}}
-var SZ="",SF="",SP=0;
+var SZ="",SF="",SP=0,OPEN=0;
 function units(){var RB={};Object.keys(D.ml||{}).forEach(function(i){var r=D.ml[i];if(r&&r.m==="철근"&&r.z)RB[r.z+(RB[r.z]?" #"+i:"")]=r});var P=plan("r"),G={},own={};
 Object.keys(RB).forEach(function(nm){var v=RB[nm]||{},m=/(\d(?:-\d)?구역)\s*(B\d+F|\d+F)?/.exec(nm);if(!m)return;var zk=m[1]+"|"+(m[2]||"1F"),k=v.g?"묶음 "+v.g:zk,g=G[k]||(G[k]={fl:m[2]||"1F",q:0,nq:0,n:0,c:0,zs:[],grp:v.g||""});g.n++;if(g.zs.indexOf(zk)<0)g.zs.push(zk);own[zk]=1;if(v.q>0){g.q+=+v.q;g.nq++}if(v.c)g.c++});
 Object.keys(P).forEach(function(zk){if(!own[zk])G[zk]={fl:zk.split("|")[1],q:0,nq:0,n:0,c:0,zs:[zk],grp:""}});
@@ -88,13 +88,13 @@ else{h+='<table><thead><tr><th>구역</th><th>층</th><th class="r">하루 철�
 VO.forEach(function(o){var g=o.g,m={},sm=0;g.zs.forEach(function(zk){var q=MX.M[zk];if(q)for(var x in q){m[x]=(m[x]||0)+q[x];sm+=q[x]}});var own=sm>0,src=own?m:MX.A,tot=own?sm:sa;
 h+="<tr><td>"+esc(g.zs.map(function(x){return x.split("|")[0]}).join(", "))+"</td><td>"+esc(g.fl)+'</td><td class="r hl">'+(o.dq?fnum(o.dq,2)+" t/일":"-")+"</td>"+GA.map(function(x){var r=(src[x]||0)/tot;return'<td class="r">'+(o.dq&&r?fnum(o.dq*r,3)+' <span class="mu">('+fnum(r*100,r<.1?1:0)+"%)</span>":r?'<span class="mu">'+fnum(r*100,r<.1?1:0)+"%</span>":'<span class="mu">-</span>')+"</td>"}).join("")+"<td>"+(own?"이 구간 중량표 "+fnum(sm,3)+" t":'<span class="mu">추정 — 현장 전체 중량표 비율</span>')+"</td></tr>"});
 h+="</tbody></table>"}
-document.getElementById("tb").innerHTML=h;
+var SH=OPEN||SZ||SF;document.getElementById("tg").textContent=OPEN?"▲ 접기":"▼ 펼쳐보기";document.getElementById("tb").innerHTML=SH?h:'<p class="sub" style="border:1px dashed var(--ln);border-radius:6px;padding:14px;text-align:center">접혀 있습니다 — 구역·층을 고르거나 「펼쳐보기」를 누르면 '+U.length+"개 구간의 소요량이 나옵니다</p>";
 var card=function(t,v,u,d){return'<div class="card"><b>'+t+'</b><div class="v">'+v+" <small>"+u+'</small></div><div class="d">'+d+"</div></div>"},c="";
 if(C){var g=C.g;c=card("하루 필요 인원",C.dm||"-","명/일",g.p?"총 "+(C.md?fnum(C.md,1):"-")+"명 ÷ 작업일 "+g.W+"일":"공정표 일정 없음")+card("하루 철근 소요",C.dq?fnum(C.dq,2):"-","t/일",g.q?"물량 "+fnum(g.q,3)+" t ÷ 작업일 "+g.W+"일":"철근 중량표를 만들면 계산됩니다")+card("남은 기간 하루 필요 인원",C.rdm||"-","명/일",g.p&&TD<=g.p.e?"남은 작업일 "+C.rw+"일 · 투입 "+fnum(g.lab,g.lab%1?1:0)+"명 반영":"계획 기간이 끝났습니다")+card("적용 생산성",P?fnum(P,2):"-","t/인·일",SP>0?"직접 입력한 값":"현장 평균")}
-document.getElementById("cards").innerHTML=c;
+document.getElementById("cards").innerHTML=SH?c:"";
 var s=document.getElementById("st");s.style.color="";s.textContent="기준일 "+fd(TD)+" · "+new Date().toTimeString().slice(0,5)+" 갱신"}
 function load(){TD=iso(new Date());Promise.all([get("sched/e"),get("sched/hol"),get("pin"),get("mlog/rows"),get("rblog")]).then(function(a){D={e:a[0]||{},hol:a[1]||{},pin:a[2]||{},ml:a[3]||{},rb:a[4]||{}};var x=document.activeElement;if(x&&x.id==="sp")return;draw()}).catch(function(){var s=document.getElementById("st");s.textContent="불러오기 실패 — 다시 시도 중";s.style.color="#c0392b";setTimeout(load,8000)})}
-document.getElementById("sz").onchange=function(e){SZ=e.target.value;draw()};document.getElementById("sf").onchange=function(e){SF=e.target.value;draw()};document.getElementById("sp").onchange=function(e){SP=+e.target.value||0;draw()};
+document.getElementById("tg").onclick=function(){OPEN=!OPEN;draw()};document.getElementById("sz").onchange=function(e){SZ=e.target.value;draw()};document.getElementById("sf").onchange=function(e){SF=e.target.value;draw()};document.getElementById("sp").onchange=function(e){SP=+e.target.value||0;draw()};
 window.NSEL=function(z,f){SZ=z||"";SF=f||"";if(D.e)draw()};if(/[?&]in=1/.test(location.search)){document.documentElement.style.overflow="hidden";document.getElementById("wrap").style.cssText="padding:0 8px 16px;max-width:none"}
 load();setInterval(function(){if(!document.hidden)load()},60000);document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
 </script><script>try{if(window.top!==window)new BroadcastChannel("ssip-refresh").onmessage=function(){var u=new URL(location.href);u.searchParams.set("r",Date.now());location.replace(u.href)}}catch(e){}</script></body></html>
