@@ -29,7 +29,7 @@ function err(t){var e=document.getElementById("st");e.textContent=t;e.style.colo
 function send(m,p,b){return fetch(B+p+".json",{method:m,body:JSON.stringify(b)}).then(function(r){if(!r.ok)throw new Error(r.status);return r})}
 function setR(id,f){var r=IL.rows[id]||(IL.rows[id]={});for(var k in f){if(f[k]===null||f[k]===""){delete r[k];f[k]=null}else r[k]=f[k]}draw();return send("PATCH","/rows/"+encodeURIComponent(id),f).catch(function(){err("저장 실패 — 연결을 확인하세요")})}
 function delR(id){delete IL.rows[id];draw();return send("PUT","/rows/"+encodeURIComponent(id),null).catch(function(){err("삭제 실패")})}
-function names(){var L=[];Object.keys(IL.rows).forEach(function(i){var v=IL.rows[i]&&IL.rows[i].by;if(v&&L.indexOf(v)<0)L.push(v)});return L.sort()}
+function names(){var L=["방지환"];Object.keys(IL.rows).forEach(function(i){var v=IL.rows[i]&&IL.rows[i].by;if(v&&L.indexOf(v)<0)L.push(v)});return L.sort()}
 function chip(v){var L=names(),i=L.indexOf(v);return'<span class="chip" style="background:'+PAL[(i<0?0:i)%PAL.length]+'">'+esc(v)+"</span>"}
 function num(s){var m=/(\d+)\D*$/.exec(String(s||""));return m?+m[1]:-1}
 function nextNo(k){var best=null,bn=-1;Object.keys(IL.rows).forEach(function(i){var r=IL.rows[i];if(!r||r.k!==k)return;var n=num(r.no);if(n>bn){bn=n;best=r.no}});if(best==null)return"";return String(best).replace(/(\d+)(\D*)$/,function(m,d,t){var n=String(+d+1);while(n.length<d.length)n="0"+n;return n+t})}
