@@ -143,7 +143,8 @@ function undo(){var a=UNDO.pop();if(!a){toast("되돌릴 내용이 없습니다"
 function persist(){try{ls("d",JSON.stringify({cfg:D.cfg,e:D.e,hol:D.hol,nw:D.nw,nm:D.nm,ny:D.ny,auto:D.auto,auto2:D.auto2}));ls("p",JSON.stringify(Object.keys(PEND)))}catch(e){}}
 function badge(){var e=$("sync"),n=Object.keys(PEND).length;if(!BASE){e.textContent="● 이 기기에만 저장";e.style.color="#888";return}if(online===null){e.textContent="● 연결 중…";e.style.color="#666"}else if(online){e.textContent=n?"● 저장 중…":"● 실시간 공유 중";e.style.color="#1f7a45"}else{e.textContent="● 연결 안 됨 · 이 기기에 임시 저장"+(n?" ("+n+"건)":"");e.style.color="#c0392b"}}
 function flush(){badge();if(!BASE||flushing)return;var ks=Object.keys(PEND);if(!ks.length)return;if(!loaded)return;flushing=true;var body={},snap={};ks.forEach(function(p){var v=getp(p);snap[p]=JSON.stringify(v);body[p]=wire(p,v)});
- fetch(BASE+".json",{method:"PATCH",body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw 0;online=true;ks.forEach(function(p){if(JSON.stringify(getp(p))===snap[p])delete PEND[p]});flushing=false;persist();badge();if(Object.keys(PEND).length)flush()}).catch(function(){flushing=false;online=false;badge();setTimeout(flush,8000)})}
+ var svT=setTimeout(function(){if(flushing&&(ES||ES2)){SVC=true;esOff()}},5000),svE=function(){clearTimeout(svT);if(SVC){SVC=false;esOn()}};
+ fetch(BASE+".json",{method:"PATCH",body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw 0;svE();online=true;ks.forEach(function(p){if(JSON.stringify(getp(p))===snap[p])delete PEND[p]});flushing=false;persist();badge();if(Object.keys(PEND).length)flush()}).catch(function(){svE();flushing=false;online=false;badge();setTimeout(flush,8000)})}
 function applyRemote(path,data,patch){var p=path.replace(/^\/+|\/+$/g,"");
  function put(pp,v){if(pp===""){["cfg","e","hol","nw","nm","ny","auto","auto2"].forEach(function(k){put(k,v&&v[k]!==undefined?v[k]:null)});return}
   var top=pp.split("/")[0];if(["cfg","e","hol","nw","nm","ny","auto","auto2"].indexOf(top)<0)return;
@@ -154,6 +155,8 @@ function applyRemote(path,data,patch){var p=path.replace(/^\/+|\/+$/g,"");
   setl(pp,v);for(var q3 in keep)setl(q3,keep[q3])}
  if(patch&&data&&typeof data=="object"){for(var k in data)put(p?p+"/"+k:k,data[k])}else put(p,data)}
 var rT=null;function rsoon(){clearTimeout(rT);rT=setTimeout(function(){if(DR||$("pop").style.display==="block"||document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains("nt")){rsoon();return}render()},150)}
+function VW(on,off){var h=false,io=true,t=null;function ev(){if(document.hidden||!io){if(!t&&!h)t=setTimeout(function(){t=null;h=true;off()},15000)}else{if(t){clearTimeout(t);t=null}if(h){h=false;on()}}}document.addEventListener("visibilitychange",ev);try{new IntersectionObserver(function(e){io=e[e.length-1].isIntersecting;ev()}).observe(document.documentElement)}catch(e){}}
+var HID=false,SVC=false;function esOff(){if(ES){ES.close();ES=null}if(ES2){ES2.close();ES2=null}}function esOn(){if(HID||!BASE)return;if(!ES)listen();if(!ES2)listenMain()}
 function listen(){if(!BASE)return;if(!window.EventSource){fetch(BASE+".json").then(function(r){return r.json()}).then(function(v){online=true;applyRemote("",v);loaded=true;persist();render();flush()}).catch(function(){online=false;badge()});return}
  ES=new EventSource(BASE+".json");
  function h(patch){return function(ev){try{var m=JSON.parse(ev.data);online=true;applyRemote(m.path,m.data,patch);if(!loaded){loaded=true;init2()}persist();badge();rsoon();flush()}catch(e){}}}
@@ -383,7 +386,7 @@ function init2(){render();toToday();loadImg();if(XLS){XLS=false;try{history.repl
 function start(){try{var c=JSON.parse(ls("d")||"null");if(c){D=c;D.cfg=D.cfg||{w:[],m:[]};D.e=D.e||{};D.hol=D.hol||{};D.nw=D.nw||{};D.nm=D.nm||{};D.ny=D.ny||{}}JSON.parse(ls("p")||"[]").forEach(function(p){PEND[p]=1})}catch(e){}
  var hv=(H.match(/#([wmy])\b/)||[])[1],hw=(H.match(/w=(\d{4}-\d\d-\d\d)/)||[])[1],hm=(H.match(/m=(\d{4}-\d\d)/)||[])[1],hr=(H.match(/r=(\w+)/)||[])[1];
  VIEW=hv||ls("view")||"w";if(VIEW!=="m"&&VIEW!=="y")VIEW="w";WID=hw?sunOf(pd(hw)):sunOf(new Date);YM=hm||today().slice(0,7);if(hr&&/^(3|6|12|all)$/.test(hr))MR=hr;
- badge();if(BASE){listen();listenMain()}else{loaded=true;init2()}}
+ badge();if(BASE){listen();listenMain();VW(function(){HID=false;esOn()},function(){HID=true;esOff()})}else{loaded=true;init2()}}
 window.SC={dbg:function(){return{D:D,view:VIEW,wid:WID,ym:YM,undo:UNDO.length,pend:Object.keys(PEND)}},load:function(d,img){for(var k in d)D[k]=k==="cfg"&&typeof d[k]=="string"?JSON.parse(d[k]):d[k];if(img)IMG=img;loaded=true;render()},go:function(v,p,r){VIEW=v;if(v==="w")WID=p;else YM=p;if(r)MR=r;render()},xbuf:function(c){XC=!!c;return xbuf().then(function(b){var u=new Uint8Array(b),s="";for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)})},model:function(){return model()},calc:function(){return AUcalc()},setY:function(o){Y=o;YC=null;render()}};
 start();
 </script><script>try{if(window.top!==window)new BroadcastChannel("ssip-refresh").onmessage=function(){var u=new URL(location.href);u.searchParams.set("r",Date.now());location.replace(u.href)}}catch(e){}</script></body></html>

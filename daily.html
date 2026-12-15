@@ -77,14 +77,17 @@ function render(){var ae=document.activeElement;if(ae&&ae.tagName==="INPUT"&&ae.
  var un=L.length-n1-n2;$("sum").innerHTML='<span>계획 작업 <b>'+np+'</b>건'+(L.length>np?' · 계획 외 <b>'+(L.length-np)+'</b>건':"")+'</span><span class="ok">실시 <b>'+n1+'</b></span><span class="no">미실시 <b>'+n2+'</b></span><span class="un">미확인 <b>'+un+'</b></span><span>총 출력인원 <b>'+tp+'</b>명</span>'+(L.length&&!un?'<span>'+(n2?'<b class="no">계획 대비 '+n2+'건 미실시</b>':'<b class="ok">계획대로 전부 실시</b>')+'</span>':"")}
 function setSt(t,off){$("st").textContent=t;$("st").className=off?"off":""}
 function save(id,o){var y=DAY[id]||(DAY[id]={});for(var f in o){if(o[f]===null)delete y[f];else y[f]=o[f]}
- fetch(ROOT+"/steel-status/daily/"+DATE+"/"+id+".json",{method:"PATCH",body:JSON.stringify(o)}).then(function(r){if(!r.ok)throw 0;setSt("● 저장됨")}).catch(function(){setSt("저장 실패 – 네트워크 확인",1)})}
+ var svT=setTimeout(function(){SVC=true;esOff()},5000),svE=function(){clearTimeout(svT);if(SVC){SVC=false;esOn()}};
+ fetch(ROOT+"/steel-status/daily/"+DATE+"/"+id+".json",{method:"PATCH",body:JSON.stringify(o)}).then(function(r){svE();if(!r.ok)throw 0;setSt("● 저장됨")}).catch(function(){svE();setSt("저장 실패 – 네트워크 확인",1)})}
 function apply(tgt,path,data,patch){var p=path.split("/").filter(Boolean);if(!p.length){if(patch){for(var k in data||{})apply(tgt,"/"+k,data[k])}else{for(var k in tgt)delete tgt[k];for(var k in data||{})tgt[k]=data[k]}return}
  var o=tgt;for(var i=0;i<p.length-1;i++){if(typeof o[p[i]]!=="object"||!o[p[i]])o[p[i]]={};o=o[p[i]]}
  var last=p[p.length-1];if(patch){if(typeof o[last]!=="object"||!o[last])o[last]={};for(var k in data||{}){if(data[k]===null)delete o[last][k];else o[last][k]=data[k]}}else if(data===null)delete o[last];else o[last]=data}
+function VW(on,off){var h=false,io=true,t=null;function ev(){if(document.hidden||!io){if(!t&&!h)t=setTimeout(function(){t=null;h=true;off()},15000)}else{if(t){clearTimeout(t);t=null}if(h){h=false;on()}}}document.addEventListener("visibilitychange",ev);try{new IntersectionObserver(function(e){io=e[e.length-1].isIntersecting;ev()}).observe(document.documentElement)}catch(e){}}
+var ESe=null,ESh=null,HID=false,SVC=false;function esOff(){[ES,ESe,ESh].forEach(function(x){if(x)x.close()});ES=ESe=ESh=null}function esOn(){if(HID)return;if(!ESe)ESe=sse(ROOT+"/steel-status/sched/e.json",E,render);if(!ESh)ESh=sse(ROOT+"/steel-status/sched/hol.json",HOL,render);if(!ES)ES=sse(ROOT+"/steel-status/daily/"+DATE+".json",DAY,render)}
 function sse(url,tgt,cb){var es=new EventSource(url);function h(patch){return function(ev){var m=JSON.parse(ev.data);apply(tgt,m.path,m.data,patch);cb()}}
  es.addEventListener("put",h(false));es.addEventListener("patch",h(true));es.onopen=function(){setSt("● 실시간 공유 중")};es.onerror=function(){setSt("연결 끊김 – 재연결 중",1)};return es}
 function go(ds){DATE=ds;if(ES)ES.close();DAY={};defer=false;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();render();
- ES=sse(ROOT+"/steel-status/daily/"+DATE+".json",DAY,render);try{history.replaceState(null,"","#"+DATE)}catch(e){}}
+ ES=HID?null:sse(ROOT+"/steel-status/daily/"+DATE+".json",DAY,render);try{history.replaceState(null,"","#"+DATE)}catch(e){}}
 function shift(n){var d=pd(DATE);d.setDate(d.getDate()+n);go(iso(d))}
 $("bp").onclick=function(){shift(-1)};$("bn").onclick=function(){shift(1)};$("bt").onclick=function(){go(iso(new Date()))};
 $("dp").onchange=function(){if(this.value)go(this.value)};$("bpr").onclick=function(){print()};
@@ -114,7 +117,7 @@ function xbuf(){var wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("일일작업",
 $("bx").onclick=function(){loadLib().then(xbuf).then(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([b],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download="일일작업예정사항_"+DATE.replace(/-/g,"").slice(2)+".xlsx";document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500)}).catch(function(e){alert("엑셀 내보내기 실패: "+e.message)})};
 function start(){var h=location.hash.slice(1);DATE=/^\d{4}-\d\d-\d\d$/.test(h)?h:iso(new Date());
  fetch(ROOT+"/steel-status/sched/cfg.json").then(function(r){return r.json()}).then(function(c){CFG=typeof c==="string"?JSON.parse(c):c||{w:[]};render()}).catch(function(){setSt("공정표를 불러오지 못했습니다",1)});
- sse(ROOT+"/steel-status/sched/e.json",E,render);sse(ROOT+"/steel-status/sched/hol.json",HOL,render);go(DATE)}
+ ESe=sse(ROOT+"/steel-status/sched/e.json",E,render);ESh=sse(ROOT+"/steel-status/sched/hol.json",HOL,render);go(DATE);VW(function(){HID=false;esOn()},function(){HID=true;esOff()})}
 window.DL={list:list,xbuf:function(){return loadLib().then(xbuf)},go:go,day:function(){return DAY}};
 start();
 </script><script>try{if(window.top!==window)new BroadcastChannel("ssip-refresh").onmessage=function(){var u=new URL(location.href);u.searchParams.set("r",Date.now());location.replace(u.href)}}catch(e){}</script></body></html>
