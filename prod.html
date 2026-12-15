@@ -29,7 +29,7 @@ html.light .late{background:#ffe2dd}html.light .early{background:#dbeddb}html.li
 <h2>타설 <small>3D 현황 타설 기록</small></h2>
 <div class="tb" id="po"></div>
 <h2>형틀 <small>타설 구획 테두리 길이 + 단차벽체 거푸집 (3D 모델 산출)</small></h2>
-<p class="sub">테두리 끝막이 = 타설 구획 바깥선 길이(먼저 타설한 구획과 맞닿는 변은 제외) × 슬래브 두께. 단차벽 거푸집 = 단차벽 길이 × 높이 × 2면. 인원은 타설일 전 21일 안에 「형틀」 또는 「거푸집」이 적힌 일일작업의 출력인원입니다.</p>
+<p class="sub">테두리 끝막이 = 타설 구획 바깥선 길이(먼저 타설한 구획과 맞닿는 변은 제외) × 그 변이 놓인 슬래브의 실제 두께(200 또는 250mm). 단차벽 거푸집 = 단차벽 길이 × 높이 × 2면. 인원은 타설일 전 21일 안에 「형틀」 또는 「거푸집」이 적힌 일일작업의 출력인원입니다.</p>
 <div class="tb" id="fw"></div>
 <h2>자료 상태 <small>정확도를 높이려면 채워야 하는 것</small></h2>
 <ul class="todo" id="todo"></ul>
@@ -108,8 +108,8 @@ h+="<tr><td>"+fd(p.d)+"</td><td>"+esc(z||"-")+"</td><td>"+esc(p.fl||"1F")+'</td>
 document.getElementById("po").innerHTML=h+"</tbody></table>";
 /* 형틀 */
 var FW=D.prod.f||{},fa=0,fn=0,fl=0,flq=0;h='<table><thead><tr><th>타설일</th><th>구역</th><th class="r">테두리 길이</th><th class="r">선타설 접합(제외)</th><th class="r">슬래브 두께</th><th class="r">끝막이 면적</th><th class="r">단차벽 길이</th><th class="r">단차벽 거푸집</th><th class="r">거푸집 합계</th><th class="r">투입 인원</th><th class="r">1인 1일 생산성</th></tr></thead><tbody>';
-Object.keys(FW).sort(function(a,b){return FW[a][0]<FW[b][0]?-1:1}).forEach(function(i){var f=FW[i],ea=f[1]*f[3],wa=f[5]*2,tot=ea+wa,zs=String(f[6]||"").split(","),n=0,lo=nextD(f[0],-21);((D.pin&&D.pin.lab)||[]).forEach(function(r){if(!r||!r.n||r.d<lo||r.d>f[0]||!/형틀|거푸집/.test(r.t||""))return;if((r.z||[]).some(function(z){return zs.indexOf(z)>=0}))n+=r.n});fa+=tot;fn++;if(n){fl+=n;flq+=tot}
-h+="<tr><td>"+fd(f[0])+"</td><td>"+esc(zs.join(", "))+'</td><td class="r">'+fnum(f[1],1)+' m</td><td class="r mu">'+fnum(f[2],1)+' m</td><td class="r">'+fnum(f[3]*1000,0)+' mm</td><td class="r">'+fnum(ea,1)+' ㎡</td><td class="r">'+fnum(f[4],1)+' m</td><td class="r">'+fnum(wa,1)+' ㎡</td><td class="r"><b>'+fnum(tot,1)+' ㎡</b></td><td class="r">'+(n?n+"명·일":'<span class="mu">기록 없음</span>')+'</td><td class="r">'+(n?fnum(tot/n,2)+" ㎡/명·일":'<span class="mu">-</span>')+"</td></tr>"});
+Object.keys(FW).sort(function(a,b){return FW[a][0]<FW[b][0]?-1:1}).forEach(function(i){var f=FW[i],ea=f[7]!=null?f[7]:f[1]*f[3],wa=f[5]*2,tot=ea+wa,zs=String(f[6]||"").split(","),n=0,lo=nextD(f[0],-21);((D.pin&&D.pin.lab)||[]).forEach(function(r){if(!r||!r.n||r.d<lo||r.d>f[0]||!/형틀|거푸집/.test(r.t||""))return;if((r.z||[]).some(function(z){return zs.indexOf(z)>=0}))n+=r.n});fa+=tot;fn++;if(n){fl+=n;flq+=tot}
+h+="<tr><td>"+fd(f[0])+"</td><td>"+esc(zs.join(", "))+'</td><td class="r">'+fnum(f[1],1)+' m</td><td class="r mu">'+fnum(f[2],1)+' m</td><td class="r">'+(f[8]?esc(String(f[8]).replace(/\//g," / ")):fnum(f[3]*1000,0))+' mm</td><td class="r">'+fnum(ea,1)+' ㎡</td><td class="r">'+fnum(f[4],1)+' m</td><td class="r">'+fnum(wa,1)+' ㎡</td><td class="r"><b>'+fnum(tot,1)+' ㎡</b></td><td class="r">'+(n?n+"명·일":'<span class="mu">기록 없음</span>')+'</td><td class="r">'+(n?fnum(tot/n,2)+" ㎡/명·일":'<span class="mu">-</span>')+"</td></tr>"});
 if(!fn)h+='<tr><td colspan="11" class="mu">3D 현황 화면을 한 번 열면 형틀 물량이 올라옵니다</td></tr>';
 document.getElementById("fw").innerHTML=h+"</tbody></table>";
 /* 요약 카드 */
