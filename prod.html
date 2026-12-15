@@ -27,8 +27,9 @@ html.light .late{background:#ffe2dd}html.light .early{background:#dbeddb}html.li
 <div class="tb" id="rb"></div>
 <h2>타설 <small>3D 현황 타설 기록</small></h2>
 <div class="tb" id="po"></div>
-<h2>형틀 <small>준비 중</small></h2>
-<p class="sub">타설 구획 테두리 길이와 단차벽체 거푸집 면적을 3D 모델에서 산출해 이 자리에 넣을 예정입니다.</p>
+<h2>형틀 <small>타설 구획 테두리 길이 + 단차벽체 거푸집 (3D 모델 산출)</small></h2>
+<p class="sub">테두리 끝막이 = 타설 구획 바깥선 길이(먼저 타설한 구획과 맞닿는 변은 제외) × 슬래브 두께. 단차벽 거푸집 = 단차벽 길이 × 높이 × 2면. 인원은 타설일 전 21일 안에 「형틀」 또는 「거푸집」이 적힌 일일작업의 출력인원입니다.</p>
+<div class="tb" id="fw"></div>
 <h2>자료 상태 <small>정확도를 높이려면 채워야 하는 것</small></h2>
 <ul class="todo" id="todo"></ul>
 </div>
@@ -99,15 +100,21 @@ var PO=D.pour||{},pq=0,pn=0,pl=0,plq=0;h='<table><thead><tr><th>타설일</th><t
 Object.keys(PO).filter(function(i){return PO[i]&&PO[i].d}).sort(function(a,b){return PO[a].d<PO[b].d?-1:1}).forEach(function(i){var p=PO[i],q=p.q||p.v||0,z=String(p.z||"").split(",").map(function(x){return x.split(":")[0]}).join(", "),n=0;((D.pin&&D.pin.lab)||[]).forEach(function(r){if(r&&r.n&&r.d===p.d&&r.k==="골조"&&/타설/.test(r.t||""))n+=r.n});pq+=q;pn++;if(n){pl+=n;plq+=q}
 h+="<tr><td>"+fd(p.d)+"</td><td>"+esc(z||"-")+"</td><td>"+esc(p.fl||"1F")+'</td><td class="r">'+fnum(q,0)+' ㎥</td><td class="r mu">'+(p.v?fnum(p.v,1)+" ㎥":"-")+"</td><td>"+esc(p.s||"")+'</td><td class="r">'+(n?n+"명":'<span class="mu">기록 없음</span>')+'</td><td class="r">'+(n?fnum(q/n,1)+" ㎥/명·일":'<span class="mu">-</span>')+"</td></tr>"});
 document.getElementById("po").innerHTML=h+"</tbody></table>";
+/* 형틀 */
+var FW=D.prod.f||{},fa=0,fn=0,fl=0,flq=0;h='<table><thead><tr><th>타설일</th><th>구역</th><th class="r">테두리 길이</th><th class="r">선타설 접합(제외)</th><th class="r">슬래브 두께</th><th class="r">끝막이 면적</th><th class="r">단차벽 길이</th><th class="r">단차벽 거푸집</th><th class="r">거푸집 합계</th><th class="r">투입 인원</th><th class="r">1인 1일 생산성</th></tr></thead><tbody>';
+Object.keys(FW).sort(function(a,b){return FW[a][0]<FW[b][0]?-1:1}).forEach(function(i){var f=FW[i],ea=f[1]*f[3],wa=f[5]*2,tot=ea+wa,zs=String(f[6]||"").split(","),n=0,lo=nextD(f[0],-21);((D.pin&&D.pin.lab)||[]).forEach(function(r){if(!r||!r.n||r.d<lo||r.d>f[0]||!/형틀|거푸집/.test(r.t||""))return;if((r.z||[]).some(function(z){return zs.indexOf(z)>=0}))n+=r.n});fa+=tot;fn++;if(n){fl+=n;flq+=tot}
+h+="<tr><td>"+fd(f[0])+"</td><td>"+esc(zs.join(", "))+'</td><td class="r">'+fnum(f[1],1)+' m</td><td class="r mu">'+fnum(f[2],1)+' m</td><td class="r">'+fnum(f[3]*1000,0)+' mm</td><td class="r">'+fnum(ea,1)+' ㎡</td><td class="r">'+fnum(f[4],1)+' m</td><td class="r">'+fnum(wa,1)+' ㎡</td><td class="r"><b>'+fnum(tot,1)+' ㎡</b></td><td class="r">'+(n?n+"명·일":'<span class="mu">기록 없음</span>')+'</td><td class="r">'+(n?fnum(tot/n,2)+" ㎡/명·일":'<span class="mu">-</span>')+"</td></tr>"});
+if(!fn)h+='<tr><td colspan="11" class="mu">3D 현황 화면을 한 번 열면 형틀 물량이 올라옵니다</td></tr>';
+document.getElementById("fw").innerHTML=h+"</tbody></table>";
 /* 요약 카드 */
 var pm=function(L){var q=0,n=0;L.forEach(function(o){if(o.pmd){q+=o.labq;n+=o.lab.n}});return n?q/n:0},ps=pm(S),pk=pm(K);
 var card=function(t,v,u,d){return'<div class="card"><b>'+t+'</b><div class="v">'+v+" <small>"+u+'</small></div><div class="d">'+d+"</div></div>"};
-document.getElementById("cards").innerHTML=card("철골 설치",gs.r?fnum(gs.r,1):"-","t/일 (구역당)",(ps?"1인 1일 "+fnum(ps,2)+" t":"1인 1일 생산성: 인원 기록 부족")+" · 최근 "+gs.n+"개 구역")+card("데크 판개",gk.r?fnum(gk.r,0):"-","㎡/일 (구역당)",(pk?"1인 1일 "+fnum(pk,1)+" ㎡":"1인 1일 생산성: 인원 기록 부족")+" · 최근 "+gk.n+"개 구역")+card("철근 배근",rd?fnum(rq/rd,1):"-","t/일",rd?(rm?"1인 1일 "+fnum(rmq/rm,2)+" t":"1인 1일 생산성: 인원 기록 부족"):"반입 톤수 입력 필요")+card("형틀","-","㎡/명·일","모델 물량 산출 준비 중")+card("콘크리트 타설",pn?fnum(pq/pn,0):"-","㎥/회",(pl?"1인 1일 "+fnum(plq/pl,1)+" ㎥":"1인 1일 생산성: 인원 기록 부족")+" · "+pn+"회 "+fnum(pq,0)+" ㎥");
+document.getElementById("cards").innerHTML=card("철골 설치",gs.r?fnum(gs.r,1):"-","t/일 (구역당)",(ps?"1인 1일 "+fnum(ps,2)+" t":"1인 1일 생산성: 인원 기록 부족")+" · 최근 "+gs.n+"개 구역")+card("데크 판개",gk.r?fnum(gk.r,0):"-","㎡/일 (구역당)",(pk?"1인 1일 "+fnum(pk,1)+" ㎡":"1인 1일 생산성: 인원 기록 부족")+" · 최근 "+gk.n+"개 구역")+card("철근 배근",rd?fnum(rq/rd,1):"-","t/일",rd?(rm?"1인 1일 "+fnum(rmq/rm,2)+" t":"1인 1일 생산성: 인원 기록 부족"):"반입 톤수 입력 필요")+card("형틀",fn?fnum(fa/fn,0):"-","㎡/회",(fl?"1인 1일 "+fnum(flq/fl,2)+" ㎡":"1인 1일 생산성: 인원 기록 부족")+" · "+fn+"회 "+fnum(fa,0)+" ㎡")+card("콘크리트 타설",pn?fnum(pq/pn,0):"-","㎥/회",(pl?"1인 1일 "+fnum(plq/pl,1)+" ㎥":"1인 1일 생산성: 인원 기록 부족")+" · "+pn+"회 "+fnum(pq,0)+" ㎥");
 /* 자료 상태 */
 var T=[],un=S.filter(function(o){return o.z==="-"});un.forEach(function(o){T.push("<b>"+o.fl+" 철골 "+o.n+"개("+fnum(o.q,0)+" t)가 구역 미지정</b> — 3D 현황의 「구획설정」에서 구역을 지정해야 구역별 예측에 들어갑니다.")});
 var L=(D.pin&&D.pin.lab)||[],ld=L.map(function(r){return r.d}).sort();T.push(L.length?"<b>투입 인원 기록은 "+fd(ld[0])+"부터 "+L.length+"건</b> — 일일작업 예정사항에 「실시」와 「출력인원」을 매일 적어야 1인 1일 생산성이 쌓입니다.":"<b>투입 인원 기록 없음</b> — 일일작업 예정사항의 「실시」·「출력인원」이 매일 아침 이 화면으로 넘어옵니다.");
 var rn=Object.keys(RB).length,rf=Object.keys(RB).filter(function(k){return RB[k]&&RB[k].q>0}).length;T.push("<b>철근 톤수 입력 "+rf+" / "+rn+"건</b> — 주요 자재 알림의 「수량」 칸에 철근 톤수(숫자)를 적어 주세요. 반입 전 구역은 예정 톤수를 적으면 소요일을 예측합니다.");
-T.push("<b>형틀</b> — 타설 구획 테두리 길이·단차벽체 거푸집 면적 산출을 붙일 예정입니다. 형틀 인원은 일일작업 예정사항에 철근과 따로 적혀 있어야 나눌 수 있습니다.");
+T.push("<b>형틀</b> — 물량은 3D 모델에서 자동 산출합니다. 인원은 일일작업 예정사항의 작업내용에 「형틀」 또는 「거푸집」이 적히고 구역·출력인원이 들어 있어야 잡힙니다(철근과 따로 적어 주세요).");
 T.push("예측은 「지금 속도가 이어진다」는 가정입니다. 구역마다 작업조가 하나라고 보고, 후속 공종(데크 → 철근 → 타설) 연쇄 지연은 아직 반영하지 않습니다.");
 if(D.pin&&D.pin.at)T.push("인원·철근 자료 갱신: "+esc(D.pin.at));
 document.getElementById("todo").innerHTML=T.map(function(t){return"<li>"+t+"</li>"}).join("");
