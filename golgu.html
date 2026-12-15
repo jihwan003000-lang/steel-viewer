@@ -88,11 +88,15 @@ else{var mm=[];M[k].slice().sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:0
 return PLplan=rows}
 function PLfind(T,S){var R=PL.rows,x=PLnz(T),ex=null,nm=null,cov=null;Object.keys(R).forEach(function(i){var r=R[i];if(!r||!r.t)return;if(r.t===T){if(!ex||R[ex].d||R[ex].c)ex=i;return}var y=PLnz(r.t);if(!x||!y||x.k!==y.k)return;
 if(x.h===y.h){if(!nm||R[nm].d||R[nm].c)nm=i}else if((!x.h&&y.h)||(x.h&&!y.h&&S&&(r.d===S||r.p===S)))cov=i});return ex||nm||(cov?"~"+cov:null)}
-function PLms(){if(!PLE||!PLlive)return;var R=PL.rows;PLcalc().forEach(function(pl){var T=pl[0],S=pl[1],id=PLfind(T,S);
-if(id&&id.charAt(0)==="~")return;
-if(!id){var z=/^\S+/.exec(T)[0],f={t:T,p:S,pl:S,o:Date.now()},b=PLdong(z);if(b)f.b=b;id="s_"+PLkey(T);R[id]={};PLset(id,f);return}
+function PLms(){if(!PLE||!PLlive)return;var R=PL.rows,hit={};PLcalc().forEach(function(pl){var T=pl[0],S=pl[1],id=PLfind(T,S);
+if(id&&id.charAt(0)==="~"){hit[id.slice(1)]=1;return}
+if(id)hit[id]=1;
+if(!id){var z=/^\S+/.exec(T)[0],f={t:T,p:S,pl:S,o:Date.now()},b=PLdong(z);if(b)f.b=b;id="s_"+PLkey(T);hit[id]=1;R[id]={};PLset(id,f);return}
 var r=R[id];if(r.d||r.c)return;if(!r.pl){var g={pl:S};if(!r.p)g.p=S;PLset(id,g);return}
-if(r.p===r.pl){if(S!==r.pl)PLset(id,{p:S,pl:S})}else if(r.p===S)PLset(id,{pl:S})})}
+if(r.p===r.pl){if(S!==r.pl)PLset(id,{p:S,pl:S})}else if(r.p===S)PLset(id,{pl:S})});
+/* 공정표에서 타설 계획이 지워짐: 공정표가 만든 빈 행은 지우고, 다른 행은 공정표가 채운 예정일만 비움 (타설 완료·3D 연결 행은 그대로) */
+if(Object.keys(PLE).length<20)return;var gone=Object.keys(R).filter(function(i){var r=R[i];return r&&r.pl&&!hit[i]&&!r.d&&!r.c&&!r.ci});
+if(gone.length&&gone.length<=3)gone.forEach(function(i){var r=R[i],bare=!r.s&&!r.q&&!r.m&&!(r.k&&r.k.length);if(i.indexOf("s_")===0&&bare&&r.p===r.pl){PLdel(i);return}PLset(i,r.p===r.pl?{pl:null,p:null}:{pl:null})})}
 /* 타설예정일 수정 -> 주간공정표 계획 */
 function PLwb(id,N){var r=PL.rows[id];if(!r||!PLE)return Promise.reject(new Error("공정표를 읽지 못했습니다"));var T=r.t||"";if(!/^\d(?:-\d)?구역/.test(T))return Promise.reject(new Error("타설부위가 구역 이름으로 시작하지 않아 공정표와 연결할 수 없습니다"));
 var pl=null;PLcalc().forEach(function(x){if(x[0]===T||(!pl&&PLsame(x[0],T)))pl=x});if(pl&&Math.abs(PLdd(N,pl[1]))>120)return Promise.reject(new Error("공정표 일정과 120일 넘게 차이 납니다"));
@@ -101,7 +105,7 @@ else patch["e/e"+Date.now().toString(16)+"n0"]={c:"E46C0A",s:N,e:N,t:T+" 타설"
 return PLsend("PATCH","sched",patch).then(function(){return PLget("sched/e")}).then(function(e){PLE=e;return PLset(id,{pl:N})})}
 function PLtick(){clearTimeout(PLt);PLt=setTimeout(function(){if(PLhold()){PLtick();return}PLget("plog").then(function(d){PL=d&&d.rows?d:{rows:{}};PLlive=1;PLm3();PLms();PLcb()}).catch(function(){PLerr("연결 끊김 — 다시 시도 중");setTimeout(PLtick,8000)})},250)}
 function PLwatch(p,fn){var ok=0;try{var es=new EventSource(PLB+p+".json");var h=function(){ok=1;fn()};es.addEventListener("put",h);es.addEventListener("patch",h)}catch(e){}setInterval(function(){if(!ok||document.hidden===false&&es&&es.readyState===2)fn()},30000)}
-function PLinit(cb){PLcb=cb;PLwatch("plog",PLtick);PLwatch("pour",function(){PLget("pour").then(function(d){PL3=d;PLtick()}).catch(function(){})});var sc=function(){PLget("sched/e").then(function(e){PLE=e;PLtick()}).catch(function(){})};sc();setInterval(sc,180000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sc()})}
+function PLinit(cb){PLcb=cb;PLwatch("plog",PLtick);PLwatch("pour",function(){PLget("pour").then(function(d){PL3=d;PLtick()}).catch(function(){})});var sc=function(){PLget("sched/e").then(function(e){PLE=e;PLtick()}).catch(function(){})};sc();setInterval(sc,60000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sc()})}
 </script><script id="pd" type="application/json" data-src="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/pourlog.json">{"rows": []}</script><script>var T0=null;function PR(D,live){var zz=document.getElementById("z");if(!T0)T0=zz.firstChild.cloneNode(true);else zz.replaceChild(T0.cloneNode(true),zz.firstChild);D=D||{rows:[]};
 var T=zz.firstChild,miss=[],by={};
 function fd(s){return s?s.slice(2).replace(/-/g,"."):""}
