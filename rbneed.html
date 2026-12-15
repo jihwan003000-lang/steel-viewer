@@ -23,7 +23,7 @@ td.hl{font-weight:700}tr.sum td{font-weight:600;border-top:2px solid var(--ln)}
 <div id="sel"><label>구역</label><select id="sz"></select><label>층</label><select id="sf"></select><label style="margin-left:10px">적용 생산성 (t/인·일)</label><input id="sp" type="number" step="0.01" min="0" placeholder="자동"><span class="mu" id="spn" style="font-size:12.5px"></span></div>
 <div id="cards"></div>
 <div class="tb" id="tb" style="margin-top:12px"></div>
-<p class="sub" style="margin-top:10px">일정은 공정표 「계획」의 철근배근 줄(주간 우선, 없으면 월간)이며 작업일은 일요일·휴무일을 뺀 날입니다. 철근 물량은 주요 자재 알림의 철근 수량(철근 중량표 합계가 자동 입력)입니다. 하루 철근 소요 = 물량 ÷ 작업일수, 총 필요 인원 = 물량 ÷ 1인 1일 생산성, 하루 필요 인원 = 총 필요 인원 ÷ 작업일수(올림). 1인 1일 생산성은 생산성 분석과 같은 방식(반입 톤수 ÷ 일일작업 예정사항의 철근 출력인원)의 현장 평균이며, 「적용 생산성」에 숫자를 적으면 그 값으로 다시 계산합니다(이 화면에서만 적용). 「남은 기간」 값은 이미 투입한 인원만큼 작업이 끝났다고 보고 오늘부터 계획 종료일까지 필요한 양입니다. 「수량 묶음」으로 묶인 구역은 한 줄로 합쳐 계산합니다. 강종별 소요는 그 구간 철근 중량표의 강종별 중량 비율로 나눈 대략값이며(UHD=SD600, SHD=SD500, HD=SD400, 끝에 S가 붙으면 내진), 중량표가 없는 구간은 현장 전체 중량표 비율로 추정합니다. 실제로는 부위·작업 순서에 따라 날마다 쓰는 강종이 달라집니다.</p>
+<p class="sub" style="margin-top:10px">일정은 공정표 「계획」의 철근배근 줄(주간 우선, 없으면 월간)이며 작업일은 일요일·휴무일을 뺀 날입니다. 철근 물량은 주요 자재 알림의 철근 수량(철근 중량표 합계가 자동 입력)입니다. 하루 철근 소요 = 물량 ÷ 작업일수, 총 필요 인원 = 물량 ÷ 1인 1일 생산성, 하루 필요 인원 = 총 필요 인원 ÷ 작업일수(올림). 1인 1일 생산성은 생산성 분석과 같은 방식(반입 톤수 ÷ 일일작업 예정사항의 철근 출력인원)의 현장 평균이며, 「적용 생산성」에 숫자를 적으면 그 값으로 다시 계산합니다(이 화면에서만 적용). 「남은 기간」 값은 이미 투입한 인원만큼 작업이 끝났다고 보고 오늘부터 계획 종료일까지 필요한 양입니다. 「수량 묶음」으로 묶인 구역은 한 줄로 합쳐 계산합니다. 강종·직경별 소요는 그 구간 철근 중량표의 강종·직경별 중량 비율로 나눈 대략값이며(중량이 많은 규격은 많이, 적은 규격은 적게)(UHD=SD600, SHD=SD500, HD=SD400, 끝에 S가 붙으면 내진), 중량표가 없는 구간은 현장 전체 중량표 비율로 추정합니다. 실제로는 부위·작업 순서에 따라 날마다 쓰는 강종이 달라집니다.</p>
 </div>
 <script>
 if(/[?&]light\b/.test(location.search))document.documentElement.className="light";
@@ -65,8 +65,8 @@ var mq=0,mn=0;U.forEach(function(g){if(g.full&&g.lab&&g.n&&g.c===g.n){mq+=g.q;mn
 var GO=["SD400","SD500","SD600","SD400S","SD500S","SD600S"];
 function grade(sp){sp=String(sp||"").toUpperCase();var g=/^UHD/.test(sp)?"SD600":/^SHD/.test(sp)?"SD500":/^HD/.test(sp)?"SD400":"";return g?g+(/D\d{2}S$/.test(sp)?"S":""):""}
 function mix(){var M={},A={},add=function(zk,g,w){if(!g||!(w>0))return;if(zk){(M[zk]=M[zk]||{})[g]=(M[zk][g]||0)+w}A[g]=(A[g]||0)+w},zkOf=function(sec,z,fl){var m=/(\d(?:-\d)?구역)\s*(B\d+F|\d+F)?/.exec(sec||"");if(m)return m[1]+"|"+(m[2]||fl||"1F");return z?z+"|"+(fl||"1F"):""},T=D.rb.tabs||{},R=D.rb.rows||{};
-Object.keys(T).forEach(function(k){var t=T[k];if(!t)return;var zk=zkOf(t.sec,t.z,t.fl);(t.it||[]).forEach(function(it){if(it)add(zk,grade(it.s),+it.w)})});
-Object.keys(R).forEach(function(k){var r=R[k];if(r&&r.g&&r.w>0)add(zkOf(r.sec,r.z,r.fl),r.g,+r.w)});return{M:M,A:A}}
+Object.keys(T).forEach(function(k){var t=T[k];if(!t)return;var zk=zkOf(t.sec,t.z,t.fl);(t.it||[]).forEach(function(it){if(!it)return;var g=grade(it.s),d=(/D(\d{2})/.exec(String(it.s||"").toUpperCase())||[])[1];add(zk,g&&d?g+" D"+d:g,+it.w)})});
+Object.keys(R).forEach(function(k){var r=R[k];if(r&&r.g&&r.w>0)add(zkOf(r.sec,r.z,r.fl),r.g+(r.dia?" "+r.dia:""),+r.w)});return{M:M,A:A}}
 function draw(){var R=units(),U=R.U,P=SP>0?SP:R.avg,zs={},fs={};U.forEach(function(g){g.zs.forEach(function(zk){var x=zk.split("|");zs[x[0]]=1;fs[x[1]]=1})});
 var opt=function(el,O,cur,all){el.innerHTML='<option value="">'+all+"</option>"+O.map(function(v){return"<option"+(v===cur?" selected":"")+">"+esc(v)+"</option>"}).join("")};
 opt(document.getElementById("sz"),Object.keys(zs).sort(function(a,b){return a.localeCompare(b,"ko",{numeric:true})}),SZ,"구역 전체");opt(document.getElementById("sf"),Object.keys(fs).sort(),SF,"층 전체");
@@ -82,12 +82,12 @@ o.nm=g.zs.map(function(x){return x.split("|")[0]}).join(", ")+" "+g.fl;VO.push(o
 if(!V.length)h+='<tr><td colspan="13" class="mu">해당하는 구간이 없습니다</td></tr>';else if(V.length>1)h+='<tr class="sum"><td>합계</td><td></td><td></td><td></td><td class="r">'+fnum(tq,3)+' t</td><td></td><td class="r">'+(tm?fnum(tm,1)+" 명":"-")+'</td><td colspan="6"></td></tr>';
 h+="</tbody></table>";
 /* 강종별 하루 소요 */
-var MX=mix(),GA=GO.filter(function(x){return MX.A[x]>0});Object.keys(MX.A).forEach(function(x){if(GA.indexOf(x)<0)GA.push(x)});var sa=GA.reduce(function(a,x){return a+MX.A[x]},0);
-h+='<h2>강종별 하루 철근 소요 <small>하루 철근 소요를 철근 중량표의 강종 비율로 나눈 값 (t/일)</small></h2>';
-if(!GA.length)h+='<p class="sub">철근 중량표가 아직 없어 강종 비율을 알 수 없습니다. 철근 중량표를 만들면 나눠서 보여 줍니다.</p>';
-else{h+='<table><thead><tr><th>구역</th><th>층</th><th class="r">하루 철근 소요</th>'+GA.map(function(x){return'<th class="r">'+x+"</th>"}).join("")+"<th>비율 기준</th></tr></thead><tbody>";
+var MX=mix(),GA=Object.keys(MX.A).sort(function(a,b){var x=a.split(" "),y=b.split(" "),i=GO.indexOf(x[0]),j=GO.indexOf(y[0]);return i!==j?(i<0?9:i)-(j<0?9:j):(+(y[1]||"").slice(1)||0)-(+(x[1]||"").slice(1)||0)});var sa=GA.reduce(function(a,x){return a+MX.A[x]},0);
+h+='<h2>강종·직경별 하루 철근 소요 <small>하루 철근 소요를 철근 중량표의 강종·직경별 중량 비율로 나눈 값 (t/일)</small></h2>';
+if(!GA.length)h+='<p class="sub">철근 중량표가 아직 없어 강종·직경 비율을 알 수 없습니다. 철근 중량표를 만들면 나눠서 보여 줍니다.</p>';
+else{h+='<table><thead><tr><th>구역</th><th>층</th><th class="r">하루 철근 소요</th>'+GA.map(function(x){return'<th class="r">'+x.replace(" ","<br>")+"</th>"}).join("")+"<th>비율 기준</th></tr></thead><tbody>";
 VO.forEach(function(o){var g=o.g,m={},sm=0;g.zs.forEach(function(zk){var q=MX.M[zk];if(q)for(var x in q){m[x]=(m[x]||0)+q[x];sm+=q[x]}});var own=sm>0,src=own?m:MX.A,tot=own?sm:sa;
-h+="<tr><td>"+esc(g.zs.map(function(x){return x.split("|")[0]}).join(", "))+"</td><td>"+esc(g.fl)+'</td><td class="r hl">'+(o.dq?fnum(o.dq,2)+" t/일":"-")+"</td>"+GA.map(function(x){var r=(src[x]||0)/tot;return'<td class="r">'+(o.dq&&r?fnum(o.dq*r,2)+' <span class="mu">('+fnum(r*100,0)+"%)</span>":r?'<span class="mu">'+fnum(r*100,0)+"%</span>":'<span class="mu">-</span>')+"</td>"}).join("")+"<td>"+(own?"이 구간 중량표 "+fnum(sm,3)+" t":'<span class="mu">추정 — 현장 전체 중량표 비율</span>')+"</td></tr>"});
+h+="<tr><td>"+esc(g.zs.map(function(x){return x.split("|")[0]}).join(", "))+"</td><td>"+esc(g.fl)+'</td><td class="r hl">'+(o.dq?fnum(o.dq,2)+" t/일":"-")+"</td>"+GA.map(function(x){var r=(src[x]||0)/tot;return'<td class="r">'+(o.dq&&r?fnum(o.dq*r,3)+' <span class="mu">('+fnum(r*100,r<.1?1:0)+"%)</span>":r?'<span class="mu">'+fnum(r*100,r<.1?1:0)+"%</span>":'<span class="mu">-</span>')+"</td>"}).join("")+"<td>"+(own?"이 구간 중량표 "+fnum(sm,3)+" t":'<span class="mu">추정 — 현장 전체 중량표 비율</span>')+"</td></tr>"});
 h+="</tbody></table>"}
 document.getElementById("tb").innerHTML=h;
 var card=function(t,v,u,d){return'<div class="card"><b>'+t+'</b><div class="v">'+v+" <small>"+u+'</small></div><div class="d">'+d+"</div></div>"},c="";
