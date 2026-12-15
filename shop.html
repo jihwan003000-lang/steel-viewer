@@ -1,0 +1,72 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>시공상세도 관리대장</title><style>:root{--bg:#191919;--fg:rgba(255,255,255,.81);--ln:#2f2f2f;--mu:#9b9b9b;--mu2:#7f7f7f;--hv:#202020;--hv2:#2c2c2c;--pop:#252525;color-scheme:dark}html.light{--bg:#fff;--fg:#37352f;--ln:#e9e9e7;--mu:#787774;--mu2:#9b9a97;--hv:#f7f7f5;--hv2:#f1f1ef;--pop:#fff;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",Helvetica,Arial,sans-serif}
+#top{display:flex;align-items:center;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--ln);position:sticky;top:0;background:var(--bg);z-index:3}
+.tab{padding:6px 10px 8px;color:var(--mu);cursor:pointer;border-bottom:2px solid transparent;font-weight:500;white-space:nowrap}.tab.on{color:var(--fg);border-color:var(--fg)}.tab:hover{color:var(--fg)}
+#tabs{display:flex;gap:2px}#st{margin-left:auto;font-size:12px;color:var(--mu2);padding-right:6px;white-space:nowrap}
+#tb{overflow:auto;padding:0 8px 12px}.sec{margin-top:14px}.sh{font-size:16px;font-weight:700;padding:2px 8px 6px}.sh{color:#b98be8}td[data-f=tr] .chip{margin-right:4px}.sh small{font-weight:400;font-size:12px;color:var(--mu2);margin-left:8px}
+table{border-collapse:collapse;table-layout:fixed;width:max-content;min-width:100%}
+th{text-align:left;font-weight:400;color:var(--mu);padding:7px 8px;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);border-right:1px solid var(--ln);white-space:nowrap;user-select:none}th .ic{display:inline-block;width:18px;color:var(--mu2);font-size:12px}
+td{padding:6px 8px;border-bottom:1px solid var(--ln);border-right:1px solid var(--ln);height:34px;vertical-align:top;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}
+td[data-f=no]{font-weight:500}td[data-f=it]{white-space:normal}
+th.x,td.x{width:34px;border-right:0;text-align:center;cursor:default}tr:hover td{background:var(--hv)}.del{opacity:0;cursor:pointer;font-size:12px}tr:hover .del{opacity:.55}.del:hover{opacity:1!important}
+.chip{display:inline-block;padding:0 6px;border-radius:3px;font-size:14px;line-height:20px;white-space:nowrap}
+td input{font:inherit;color:inherit;border:0;outline:2px solid #2383e2;outline-offset:2px;width:100%;background:var(--bg);padding:0}
+.xb{float:right;font:500 12px/1 inherit;color:var(--mu);border:1px solid var(--ln);border-radius:4px;padding:6px 9px;cursor:pointer;margin-right:8px}.xb:hover{background:var(--hv2);color:var(--fg)}
+.empty{color:var(--mu2);text-align:center;cursor:default;padding:18px}
+.new{color:var(--mu2);padding:7px 8px;cursor:pointer;border-bottom:1px solid var(--ln)}.new:hover{background:var(--hv)}
+#pop{display:none;position:fixed;z-index:9;background:var(--pop);border-radius:6px;box-shadow:0 0 0 1px rgba(15,15,15,.05),0 3px 6px rgba(15,15,15,.1),0 9px 24px rgba(15,15,15,.2);width:210px;max-height:320px;overflow:auto;padding:4px 0}
+.ph{font-size:12px;color:var(--mu2);padding:6px 10px}.po{padding:4px 10px;cursor:pointer;display:flex;align-items:center}.po:hover{background:var(--hv2)}.po .ck{margin-left:auto;color:#2383e2}.po.add{color:var(--mu);font-size:13px}
+</style></head><body>
+<div id="top"><div class="tab on" data-t="">▦ 전체</div><span id="tabs"></span><span id="st">불러오는 중…</span></div>
+<div id="tb"></div><div id="pop"></div>
+<script>if(/[?&]light\b/.test(location.search))document.documentElement.className="light"</script>
+<script>
+var B="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/slog",IL={rows:{}},LIVE=0,ED=null,TAB="",T=0;
+var LT=/[?&]light\b/.test(location.search),PAL=LT?["#d3e5ef","#dbeddb","#fadec9","#e8deee","#eee0da","#f5e0e9","#fdecc8","#ffe2dd"]:["#28456c","#2b593f","#854c1d","#492f64","#603b2c","#69314c","#89632a","#6e3630"];
+var TR0=["철골","토목","데크","골조","기타"],COLS=[["d","제출일","▦",120],["no","문서번호","Aa",130],["tr","공종","◉",150],["pt","부위","≡",200],["it","내용","≡",300],["by","작성자","◉",110]];
+function trs(r){return r&&r.tr?String(r.tr).split(",").filter(Boolean):[]}
+function trAll(){var L=TR0.slice();Object.keys(IL.rows).forEach(function(i){trs(IL.rows[i]).forEach(function(v){if(L.indexOf(v)<0)L.push(v)})});return L}
+function tchip(v){var i=trAll().indexOf(v);return'<span class="chip" style="background:'+PAL[(i+3)%PAL.length]+'">'+esc(v)+"</span>"}
+function esc(s){var d=document.createElement("i");d.textContent=s==null?"":String(s);return d.innerHTML}
+function today(){var x=new Date();return x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2)+"-"+("0"+x.getDate()).slice(-2)}
+function err(t){var e=document.getElementById("st");e.textContent=t;e.style.color="#c0392b"}
+function send(m,p,b){return fetch(B+p+".json",{method:m,body:JSON.stringify(b)}).then(function(r){if(!r.ok)throw new Error(r.status);return r})}
+function setR(id,f){var r=IL.rows[id]||(IL.rows[id]={});for(var k in f){if(f[k]===null||f[k]===""){delete r[k];f[k]=null}else r[k]=f[k]}draw();return send("PATCH","/rows/"+encodeURIComponent(id),f).catch(function(){err("저장 실패 — 연결을 확인하세요")})}
+function delR(id){delete IL.rows[id];draw();return send("PUT","/rows/"+encodeURIComponent(id),null).catch(function(){err("삭제 실패")})}
+function names(){var L=["방지환"];Object.keys(IL.rows).forEach(function(i){var v=IL.rows[i]&&IL.rows[i].by;if(v&&L.indexOf(v)<0)L.push(v)});return L.sort()}
+function chip(v){var L=names(),i=L.indexOf(v);return'<span class="chip" style="background:'+PAL[(i<0?0:i)%PAL.length]+'">'+esc(v)+"</span>"}
+function num(s){var m=/(\d+)\D*$/.exec(String(s||""));return m?+m[1]:-1}
+function key(r){var m=/^(\d+)\D+(\d+)(?:\D+(\d+))?/.exec(String(r.no||""));return m?[+m[1],+m[2],+(m[3]||0)]:[9999,9999,0]}
+function nextNo(){var y=new Date().getFullYear(),bn=0,w=3;Object.keys(IL.rows).forEach(function(i){var r=IL.rows[i],m=r&&/^(\d{4})-(\d+)/.exec(String(r.no||""));if(m&&+m[2]>bn){bn=+m[2];w=m[2].length}});var n=String(bn+1);while(n.length<w)n="0"+n;return y+"-"+n}
+function list(k){var R=IL.rows;return Object.keys(R).filter(function(i){return R[i]&&(!k||trs(R[i]).indexOf(k)>=0)}).map(function(i){R[i]._id=i;return R[i]}).sort(function(a,b){var x=key(a),y=key(b);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]||(a.o||0)-(b.o||0)})}
+function cell(r,f){var v=r[f];if(f==="d")return esc(v?v.replace(/-/g,"/"):"");if(f==="by")return v?chip(v):"";if(f==="tr")return trs(r).map(tchip).join("");return esc(v)}
+function draw(){if(ED)return;var T=trAll();if(TAB&&T.indexOf(TAB)<0)TAB="";document.getElementById("tabs").innerHTML=T.map(function(t){return'<div class="tab'+(TAB===t?" on":"")+'" data-t="'+esc(t)+'">▦ '+esc(t)+"</div>"}).join("");document.querySelector('.tab[data-t=""]').classList.toggle("on",!TAB);
+var L=list(TAB),h='<div class="sec"><div class="sh">시공상세도 관리대장'+(TAB?" · "+esc(TAB):"")+"<small>"+L.length+'건</small><span class="xb" title="지금 보이는 목록을 엑셀로 저장">⬇ 엑셀 내보내기</span></div><table><thead><tr>'+COLS.map(function(c){return'<th style="width:'+c[3]+'px"><span class="ic">'+c[2]+"</span>"+c[1]+"</th>"}).join("")+'<th class="x"></th></tr></thead><tbody>';
+L.forEach(function(r){h+='<tr data-id="'+esc(r._id)+'">'+COLS.map(function(c){return'<td data-f="'+c[0]+'">'+cell(r,c[0])+"</td>"}).join("")+'<td class="x"><span class="del" title="행 삭제">🗑</span></td></tr>'});
+if(!L.length)h+='<tr><td colspan="7" class="empty">기록이 없습니다</td></tr>';h+='</tbody></table><div class="new">+ 새 행</div></div>';
+document.getElementById("tb").innerHTML=h;var s=document.getElementById("st");s.style.color="";s.textContent=LIVE?"실시간 연결됨":"불러오는 중…"}
+function done(){ED=null;var p=document.getElementById("pop");p.style.display="none";p.innerHTML="";draw()}
+function edit(td){var id=td.parentNode.dataset.id,f=td.dataset.f,r=IL.rows[id];if(!r||!f)return;
+if(f==="tr"){ED=1;var p=document.getElementById("pop"),rd=function(){var c=trs(r),h='<div class="ph">공종 선택 (여러 개 가능)</div>';trAll().forEach(function(n){h+='<div class="po" data-v="'+esc(n)+'">'+tchip(n)+(c.indexOf(n)>=0?'<span class="ck">✓</span>':"")+"</div>"});h+='<div class="po add" data-add="1">+ 새 공종 입력</div><div class="po add" data-ok="1">닫기</div>';p.innerHTML=h};rd();var b=td.getBoundingClientRect();p.style.display="block";p.style.left=Math.min(b.left,innerWidth-220)+"px";p.style.top=Math.min(b.bottom+2,innerHeight-Math.min(320,p.offsetHeight)-4)+"px";
+var sv=function(c){r.tr=c.join(",");if(!r.tr)delete r.tr;send("PATCH","/rows/"+encodeURIComponent(id),{tr:c.length?c.join(","):null}).catch(function(){err("저장 실패 — 연결을 확인하세요")});rd()};
+p.onclick=function(e){var o=e.target.closest(".po");if(!o)return;if(o.dataset.ok){done();return}var c=trs(r);if(o.dataset.add){var n=prompt("공종 이름");n=n&&n.trim().replace(/,/g," ");if(n&&c.indexOf(n)<0){c.push(n);sv(c)}return}var i=c.indexOf(o.dataset.v);if(i<0)c.push(o.dataset.v);else c.splice(i,1);sv(c)};return}
+if(f==="by"){ED=1;var p=document.getElementById("pop"),L=names(),h='<div class="ph">작성자 선택</div>';L.forEach(function(n){h+='<div class="po" data-v="'+esc(n)+'">'+chip(n)+(r.by===n?'<span class="ck">✓</span>':"")+"</div>"});h+='<div class="po add" data-add="1">+ 새 이름 입력</div>'+(r.by?'<div class="po add" data-v="">지우기</div>':"");p.innerHTML=h;var b=td.getBoundingClientRect();p.style.display="block";p.style.left=Math.min(b.left,innerWidth-220)+"px";p.style.top=Math.min(b.bottom+2,innerHeight-Math.min(320,p.offsetHeight)-4)+"px";
+p.onclick=function(e){var o=e.target.closest(".po");if(!o)return;if(o.dataset.add){var n=prompt("작성자 이름");ED=null;p.style.display="none";if(n&&n.trim())setR(id,{by:n.trim()});else draw();return}ED=null;p.style.display="none";setR(id,{by:o.dataset.v||null})};return}
+ED=1;var old=r[f]==null?"":r[f],i=document.createElement("input");i.type=f==="d"?"date":"text";i.value=old;td.textContent="";td.appendChild(i);i.focus();if(i.type==="text")i.select();else if(i.showPicker)try{i.showPicker()}catch(e){}
+var fin=0,commit=function(save){if(fin)return;fin=1;var v=i.value.trim();ED=null;if(save&&v!==String(old)){var o={};o[f]=v===""?null:v;setR(id,o)}else draw()};
+i.onkeydown=function(e){if(e.key==="Enter")commit(1);else if(e.key==="Escape")commit(0)};i.onblur=function(){commit(1)};if(i.type==="date")i.onchange=function(){commit(1)}}
+document.getElementById("tb").addEventListener("click",function(e){if(ED){if(!e.target.closest("td input"))return;return}var d=e.target.closest(".del");if(d){var id=d.closest("tr").dataset.id,r=IL.rows[id];if(confirm("「"+(r.no||r.pt||"이 행")+"」 행을 삭제할까요?"))delR(id);return}
+var xb=e.target.closest(".xb");if(xb){xl();return}var n=e.target.closest(".new");if(n){var id2="m"+Date.now().toString(36);IL.rows[id2]={};setR(id2,{d:today(),no:nextNo(),tr:TAB||null,o:Date.now()});return}var td=e.target.closest("td[data-f]");if(td)edit(td)});
+document.addEventListener("mousedown",function(e){var p=document.getElementById("pop");if(p.style.display==="block"&&!e.target.closest("#pop"))done()});
+document.getElementById("top").addEventListener("click",function(e){var t=e.target.closest(".tab");if(!t)return;TAB=t.dataset.t;done()});
+function xjs(){return new Promise(function(ok,no){if(window.ExcelJS)return ok();var s=document.createElement("script");s.src="exceljs.min.js";s.onload=function(){ok()};s.onerror=function(){no(new Error("엑셀 모듈을 불러오지 못했습니다"))};document.head.appendChild(s)})}
+function xl(){var k=TAB,L=list(k),st=document.getElementById("st");st.style.color="";st.textContent="엑셀 만드는 중…";xjs().then(function(){var wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("시공상세도 관리대장",{pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2}}});
+var W=[16,16,16,30,44,12],H=["제출일","문서번호","공종","부위","내용","작성자"],bd={style:"thin",color:{argb:"FF000000"}},B4={top:bd,left:bd,bottom:bd,right:bd};ws.columns=W.map(function(w){return{width:w}});
+ws.mergeCells("A1:F1");var t=ws.getCell("A1");t.value="시공상세도 관리대장"+(k?" ("+k+")":"");t.font={name:"맑은 고딕",size:18,bold:true};t.alignment={horizontal:"left",vertical:"middle"};ws.getRow(1).height=34;
+ws.mergeCells("A2:F2");var u=ws.getCell("A2");u.value="출력일 "+today().replace(/-/g,"/")+"   ·   총 "+L.length+"건";u.font={name:"맑은 고딕",size:10};u.alignment={horizontal:"right",vertical:"middle"};
+var hr=ws.getRow(3);hr.height=22;H.forEach(function(h,i){var c=hr.getCell(i+1);c.value=h;c.font={name:"맑은 고딕",size:11,bold:true};c.alignment={horizontal:"center",vertical:"middle"};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD9D9D9"}};c.border=B4});
+L.forEach(function(r,n){var row=ws.getRow(4+n),V=[r.d?r.d.replace(/-/g,"/"):"-",r.no||"",trs(r).join(", "),r.pt||"",r.it||"",r.by||""];row.height=20;V.forEach(function(v,i){var c=row.getCell(i+1);c.value=v;c.font={name:"맑은 고딕",size:10};c.alignment={horizontal:i<3||i===5?"center":"left",vertical:"middle",wrapText:i===3||i===4};c.border=B4})});
+ws.views=[{state:"frozen",ySplit:3}];ws.pageSetup.printTitlesRow="3:3";return wb.xlsx.writeBuffer()}).then(function(buf){var a=document.createElement("a"),u=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.href=u;a.download="시공상세도관리대장"+(k?"_"+k:"")+"_"+today().replace(/-/g,"")+".xlsx";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000);st.textContent=(k?k+" ":"")+L.length+"건 엑셀 저장됨"}).catch(function(e){err("엑셀 내보내기 실패: "+(e&&e.message||e))})}
+function tick(){clearTimeout(T);T=setTimeout(function(){if(ED){tick();return}fetch(B+".json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){IL=d&&d.rows?d:{rows:{}};LIVE=1;draw()}).catch(function(){err("연결 끊김 — 다시 시도 중");setTimeout(tick,8000)})},250)}
+(function(){var ok=0,es=null;try{es=new EventSource(B+".json");var h=function(){ok=1;tick()};es.addEventListener("put",h);es.addEventListener("patch",h)}catch(e){}tick();setInterval(function(){if(!ok||(es&&es.readyState===2))tick()},30000)})();
+</script></body></html>
