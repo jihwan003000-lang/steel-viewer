@@ -36,7 +36,7 @@ var B="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/stee
 var LT=/[?&]light\b/.test(location.search),PAL=LT?["#d3e5ef","#dbeddb","#fadec9","#e8deee","#eee0da","#f5e0e9","#fdecc8","#ffe2dd"]:["#28456c","#2b593f","#854c1d","#492f64","#603b2c","#69314c","#89632a","#6e3630"];
 /* KS D 3504 이형철근 단위중량 (kg/m) */
 var UW={D10:.56,D13:.995,D16:1.56,D19:2.25,D22:3.04,D25:3.98,D29:5.04,D32:6.23,D35:7.51,D38:8.95,D41:10.5,D51:15.9},DIA=Object.keys(UW);
-var Z0=["1-1구역","1-2구역","2구역","2-2구역","3-1구역","3-2구역","3-3구역","4구역"],F0=["1F","B1F","B2F","B3F","B4F"],G0=["SD400","SD500","SD600"],K0=["정척","가공"],L0=["8","9","10","12"];
+var Z0=["1-1구역","1-2구역","2구역","2-2구역","3-1구역","3-2구역","3-3구역","4구역"],F0=["1F","B1F","B2F","B3F","B4F"],G0=["SD400","SD500","SD600","SD400S","SD500S","SD600S"],K0=["정척","가공"],L0=["8","9","10","12"];
 var COLS=[["d","반입일","▦",112],["sec","구간 (자재 알림)","◉",158],["z","구역","◉",100],["fl","층","◉",70],["pt","부위","≡",150],["k","구분","◉",78],["g","강종","◉",84],["dia","직경","◉",76],["len","길이(m)","#",86,1],["n","수량(본)","#",86,1],["tl","총길이(m)","Σ",98,1],["w","중량(t)","Σ",98,1],["m","비고","≡",200]];
 function esc(s){var d=document.createElement("i");d.textContent=s==null?"":String(s);return d.innerHTML}
 function today(){var x=new Date();return x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2)+"-"+("0"+x.getDate()).slice(-2)}
@@ -94,7 +94,7 @@ document.getElementById("top").addEventListener("click",function(e){var t=e.targ
 function TBall(){var T=IL.tabs||{};return Object.keys(T).filter(function(i){return T[i]}).map(function(i){T[i]._id=i;return T[i]})}
 function TBlist(){return TBall().filter(function(t){return(!TAB||t.z===TAB)&&(!FLR||(t.fl||"")===FLR)}).sort(function(a,b){var zs=opts("z");return(zs.indexOf(a.z)-zs.indexOf(b.z))||String(a.fl||"").localeCompare(String(b.fl||""))||(a.o||0)-(b.o||0)})}
 function TBdia(s){var m=/D\s?(\d{2})/.exec(String(s||"").toUpperCase());return m?"D"+m[1]:""}
-function TBgrade(s){s=String(s||"").toUpperCase();return/^UHD/.test(s)?"SD600":/^SHD/.test(s)?"SD500":/^HD/.test(s)?"SD400":""}
+function TBgrade(s){s=String(s||"").toUpperCase().replace(/\s/g,"");var g=/^UHD/.test(s)?"SD600":/^SHD/.test(s)?"SD500":/^HD/.test(s)?"SD400":"";return g&&/D\d{2}S$/.test(s)?g+"S":g}
 function TBchk(it){var u=UW[TBdia(it.s)];if(!u||!(it.l>0)||!(it.w>0))return null;var e=u*it.l/1000;return{e:e,ok:Math.abs(e-it.w)<=Math.max(.002,e*.015)}}
 function TBrows(all){return(all?TBall():TBlist()).reduce(function(a,t){(t.it||[]).forEach(function(it){if(it&&it.w>0)a.push({_tb:t._id,_id:"tb:"+t._id+":"+a.length,z:t.z,fl:t.fl,sec:t.sec,pt:t.t,k:t.c||"구조용",g:TBgrade(it.s),dia:TBdia(it.s)||it.s,_tl:it.l>0?+it.l:null,w:+it.w,m:"중량표 "+it.s,o:(t.o||0)+a.length})});return a},[])}
 function TBsum(t){return(t.it||[]).reduce(function(s,it){return s+(+(it&&it.w)||0)},0)}
