@@ -44,10 +44,11 @@ canvas{display:block;touch-action:none}
 <div class="tabs" id="fl"><button data-f="-1" class="on">전체</button><button data-f="2">지상1층 순레이커</button><button data-f="1">지상1층 영구부재</button><button data-f="3">지상1층 역레이커</button><button data-f="0">지하1층</button></div>
 <span class="chip"><i style="background:var(--gp)"></i>거셋플레이트 <b id="cg">-</b><span class="bar"><u id="bg" style="width:0"></u></span></span>
 <span class="chip"><i style="background:var(--mb)"></i>용접 접합부 <b id="cj">-</b><span class="bar"><u id="bj" style="width:0"></u></span></span>
+<span class="chip"><i style="background:#d133cc"></i>베이스플레이트 <b id="cb">-</b><span class="bar"><u id="bb" style="width:0"></u></span></span>
 <label>완료일 <input type="date" id="dt"></label>
 <button class="tbtn" id="dim" title="거셋플레이트와 접합부만 또렷하게 보이도록 다른 부재를 흐리게 합니다">다른 부재 흐리게</button><button class="tbtn" id="gob" title="부재와 접합부 표시를 숨기고 기둥과 거셋플레이트만 보여 줍니다">거셋플레이트만 보기</button><button class="tbtn" id="msb" title="켜 두면 클릭만으로 여러 개를 선택합니다 (PC는 Ctrl+클릭으로도 됩니다)">다중 선택</button><button class="tbtn" id="xrb" style="display:none"></button><button class="tbtn on" id="btg">표·평면도</button><span id="st"></span></div>
-<div id="cv"></div><div id="bt"><div id="tbl"></div><div id="pl"><canvas id="pc"></canvas><div class="cap"><span class="tabs" id="pm" style="display:inline-flex;vertical-align:middle;margin-right:8px;pointer-events:auto"><button data-m="j" class="on">철골 용접</button><button data-m="g">거셋플레이트</button></span><span><button class="tbtn" id="xpdf" style="pointer-events:auto;padding:3px 9px;font-size:12px;margin-right:4px">PDF 내보내기</button><button class="tbtn" id="xxls" style="pointer-events:auto;padding:3px 9px;font-size:12px;margin-right:8px">엑셀 내보내기</button></span>기둥마다 방향별(상·하·좌·우)로 <b style="color:#16a34a">초록 = 완료</b> · <b style="color:#ef4444">빨강 = 용접 전</b> · <b style="color:#d9a400">노랑 = 일부</b> · 거셋은 전체 보기에서 바깥 = 지상1층, 안쪽 = 지하1층 — 클릭하면 3D가 그 위치로 이동</div></div></div><div id="ms"><span id="msn"></span><button class="ok" id="msok">용접 완료 체크</button><button class="no" id="msno">완료 해제</button><button class="x" id="msdel" style="background:#b91c1c;color:#fff">용접 부위 아님 · 삭제</button><button class="x" id="msx">선택 취소</button></div><div id="tip"></div><div id="toast"></div>
-<div id="lg"><div><i style="background:#f59e0b"></i>거셋플레이트 — 용접 전</div><div><i style="background:#4f7fe0"></i>용접 접합 부재 — 용접 전</div><div><i style="background:#eab308"></i>용접 접합 부재 — 일부 완료</div><div><i style="background:#16a34a"></i>용접 완료</div><div><i style="background:#ef4444;border-radius:50%"></i>접합부 표시(용접 전)</div>
+<div id="cv"></div><div id="bt"><div id="tbl"></div><div id="pl"><canvas id="pc"></canvas><div class="cap"><span class="tabs" id="pm" style="display:inline-flex;vertical-align:middle;margin-right:8px;pointer-events:auto"><button data-m="j" class="on">철골 용접</button><button data-m="g">거셋플레이트</button><button data-m="b">베이스플레이트</button></span><span><button class="tbtn" id="xpdf" style="pointer-events:auto;padding:3px 9px;font-size:12px;margin-right:4px">PDF 내보내기</button><button class="tbtn" id="xxls" style="pointer-events:auto;padding:3px 9px;font-size:12px;margin-right:8px">엑셀 내보내기</button></span>기둥마다 방향별(상·하·좌·우)로 <b style="color:#16a34a">초록 = 완료</b> · <b style="color:#ef4444">빨강 = 용접 전</b> · <b style="color:#d9a400">노랑 = 일부</b> · 거셋은 전체 보기에서 바깥 = 지상1층, 안쪽 = 지하1층 · 베이스플레이트는 기둥 위치에 동그라미 — 클릭하면 3D가 그 위치로 이동</div></div></div><div id="ms"><span id="msn"></span><button class="ok" id="msok">용접 완료 체크</button><button class="no" id="msno">완료 해제</button><button class="x" id="msdel" style="background:#b91c1c;color:#fff">용접 부위 아님 · 삭제</button><button class="x" id="msx">선택 취소</button></div><div id="tip"></div><div id="toast"></div>
+<div id="lg"><div><i style="background:#f59e0b"></i>거셋플레이트 — 용접 전</div><div><i style="background:#4f7fe0"></i>용접 접합 부재 — 용접 전</div><div><i style="background:#eab308"></i>용접 접합 부재 — 일부 완료</div><div><i style="background:#16a34a"></i>용접 완료</div><div><i style="background:#ef4444;border-radius:50%"></i>접합부 표시(용접 전)</div><div><i style="background:#d133cc"></i>베이스플레이트(기둥 상부) — 용접 전</div>
 <div class="h">더블클릭(모바일은 두 번 탭): 용접 완료 체크 / 다시 하면 해제<br>Ctrl+클릭: 여러 개 선택 후 한 번에 체크 · 용접 부위가 아니면 선택 후 삭제<br>드래그 회전 · 휠 확대 · 휠 버튼(또는 오른쪽) 드래그 이동</div></div>
 <div id="load">3D 모델을 불러오는 중…</div>
 <script type="importmap">{"imports":{"three":"./weld/three.module.min.js"}}</script>
@@ -59,8 +60,8 @@ const $=id=>document.getElementById(id),QS=new URLSearchParams(location.search);
 const today=()=>{const d=new Date(Date.now()+9*36e5);return d.toISOString().slice(0,10)};
 $("dt").value=today();
 const key=s=>s.replace(/[.$#\[\]\/]/g,"!");
-const COLR={col:[.45,.47,.52],etc:[.82,.84,.87],mem0:[.78,.8,.84],todo:[.31,.5,.88],part:[.92,.7,.03],done:[.09,.64,.29],gp:[.96,.62,.04],jn:[.94,.27,.27],sel:[.55,.1,.85]};
-const FN=["지하1층","지상1층 영구부재","지상1층 순레이커","지상1층 역레이커"],FO=[2,1,3,0];let META,W={},FL=-1,OB=[],GP=[],JN=[],GRP={},scene,cam,ctl,rnd,need=1;
+const COLR={bp:[.82,.2,.8],col:[.45,.47,.52],etc:[.82,.84,.87],mem0:[.78,.8,.84],todo:[.31,.5,.88],part:[.92,.7,.03],done:[.09,.64,.29],gp:[.96,.62,.04],jn:[.94,.27,.27],sel:[.55,.1,.85]};
+const FN=["지하1층","지상1층 영구부재","지상1층 순레이커","지상1층 역레이커"],FO=[2,1,3,0];let META,W={},FL=-1,OB=[],GP=[],JN=[],BP=[],GRP={},scene,cam,ctl,rnd,need=1;
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",1800)}
 async function gunzip(buf){const s=new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip")));return s.arrayBuffer()}
 function mkMesh(list,opt){
@@ -69,7 +70,7 @@ function mkMesh(list,opt){
   const pos=new Float32Array(nv*3),col=new Float32Array(nv*3),idx=new Uint32Array(ni),tri=new Uint32Array(list.length+1);let v=0,i=0;
   const P=META.P,I=META.I,mn=META.min,ex=META.ext;
   list.forEach((o,n)=>{o.cS=v;tri[n]=i/3;
-    for(let k=0;k<o.vN;k++){const s=(o.vS+k)*3,d=(v+k)*3;pos[d]=P[s]/65535*ex[0]+mn[0];pos[d+1]=P[s+1]/65535*ex[1]+mn[1];pos[d+2]=P[s+2]/65535*ex[2]+mn[2]}
+    for(let k=0;k<o.vN;k++){const s=(o.vS+k)*3,d=(v+k)*3;pos[d]=P[s]/65535*ex[0]+mn[0];pos[d+1]=P[s+1]/65535*ex[1]+mn[1];pos[d+2]=P[s+2]/65535*ex[2]+mn[2];if(o.sc){pos[d]=o.x+(pos[d]-o.x)*o.sc[0];pos[d+1]=o.y+(pos[d+1]-o.y)*o.sc[1];pos[d+2]=o.z+(pos[d+2]-o.z)*o.sc[2]}}
     for(let k=0;k<o.iN;k++)idx[i+k]=I[o.iS+k]+v;v+=o.vN;i+=o.iN});tri[list.length]=i/3;
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));g.setAttribute("color",new THREE.BufferAttribute(col,3));g.setIndex(new THREE.BufferAttribute(idx,1));
   const m=new THREE.Mesh(g,opt&&opt.basic?new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}):new THREE.MeshLambertMaterial(Object.assign({vertexColors:true,flatShading:true,side:THREE.DoubleSide},opt||{})));m.userData={list,tri};list.forEach(o=>o.mesh=m);return m}
@@ -81,16 +82,16 @@ function mkJoints(list){
   const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true}));m.userData={list,tri};list.forEach(o=>o.mesh=m);return m}
 function paint(o,c){const a=o.mesh.geometry.attributes.color,x=a.array;for(let k=o.cS;k<o.cS+o.vN;k++){x[k*3]=c[0];x[k*3+1]=c[1];x[k*3+2]=c[2]}a.needsUpdate=true}
 function colorAll(){
-  OB.forEach(o=>{let c=o.k===0?COLR.col:o.k===2?COLR.etc:COLR.mem0;if(o.j.length){const d=o.j.filter(j=>W[j.key]).length;c=d===0?COLR.todo:d===o.j.length?COLR.done:COLR.part}paint(o,c)});
-  GP.forEach(g=>paint(g,SEL.has(g.key)?COLR.sel:W[g.key]?COLR.done:COLR.gp));JN.forEach(j=>paint(j,SEL.has(j.key)?COLR.sel:W[j.key]?COLR.done:COLR.jn));msBar();stats();table();plan();need=1}
+  OB.forEach(o=>{if(o.bp)return;let c=o.k===0?COLR.col:o.k===2?COLR.etc:COLR.mem0;if(o.j.length){const d=o.j.filter(j=>W[j.key]).length;c=d===0?COLR.todo:d===o.j.length?COLR.done:COLR.part}paint(o,c)});
+  GP.forEach(g=>paint(g,SEL.has(g.key)?COLR.sel:W[g.key]?COLR.done:COLR.gp));JN.forEach(j=>paint(j,SEL.has(j.key)?COLR.sel:W[j.key]?COLR.done:COLR.jn));BP.forEach(g=>paint(g,SEL.has(g.key)?COLR.sel:W[g.key]?COLR.done:COLR.bp));msBar();stats();table();plan();need=1}
 function stats(){const f=x=>FL<0||x.fl===FL,g=GP.filter(f),j=JN.filter(f),gd=g.filter(x=>W[x.key]).length,jd=j.filter(x=>W[x.key]).length;
-  $("cg").textContent=gd+" / "+g.length;$("cj").textContent=jd+" / "+j.length;$("bg").style.width=(g.length?gd/g.length*100:0)+"%";$("bj").style.width=(j.length?jd/j.length*100:0)+"%"}
-let GO=0;function setFloor(f){FL=f;FO.forEach(n=>["A","G","J"].forEach(t=>{if(GRP[t+n])GRP[t+n].visible=(f<0||f===n)&&(t==="G"||!GO)}));document.querySelectorAll("#fl button").forEach(b=>b.classList.toggle("on",+b.dataset.f===f));stats();plan();need=1}
+  $("cg").textContent=gd+" / "+g.length;$("cj").textContent=jd+" / "+j.length;$("bg").style.width=(g.length?gd/g.length*100:0)+"%";$("bj").style.width=(j.length?jd/j.length*100:0)+"%";const b=BP.filter(f),bd=b.filter(x=>W[x.key]).length;$("cb").textContent=bd+" / "+b.length;$("bb").style.width=(b.length?bd/b.length*100:0)+"%"}
+let GO=0;function setFloor(f){FL=f;FO.forEach(n=>["A","G","J","P"].forEach(t=>{if(GRP[t+n])GRP[t+n].visible=(f<0||f===n)&&(t==="G"||!GO)}));document.querySelectorAll("#fl button").forEach(b=>b.classList.toggle("on",+b.dataset.f===f));stats();plan();need=1}
 // ---- summary table
 function table(){const pc=(d,n)=>n?Math.round(d/n*1000)/10:0,row=(nm,L,cls)=>{const n=L.length,d=L.filter(x=>W[x.key]).length;return '<tr'+(cls?' class="'+cls+'"':"")+'><td>'+nm+"</td><td>"+n.toLocaleString()+"</td><td>"+d.toLocaleString()+"</td><td>"+(n-d).toLocaleString()+'</td><td><span class="pb"><u style="width:'+pc(d,n)+'%"></u></span>'+pc(d,n).toFixed(1)+"%</td></tr>"};
   let h='<h3>용접 진행 현황</h3><table><tr><th>구분</th><th>전체</th><th>완료</th><th>잔여</th><th>진행률</th></tr>';
   const rows=(nm,L)=>FO.map(f=>{const l=L.filter(x=>x.fl===f);return l.length?row(nm+" · "+FN[f],l):""}).join("")+row(nm+" 소계",L,"s");h+=rows("거셋플레이트",GP);
-  h+=rows("용접 접합부",JN)+row("합계",GP.concat(JN),"t")+"</table>";
+  h+=rows("용접 접합부",JN)+rows("베이스플레이트",BP)+row("합계",GP.concat(JN,BP),"t")+"</table>";
   const T={};JN.forEach(j=>{const k=(j.m.name)+" ↔ "+(j.c?(j.c.k===0?"기둥":j.c.name):"기타");(T[k]=T[k]||[]).push(j)});
   h+='<h3>접합 종류별</h3><table><tr><th>접합</th><th>전체</th><th>완료</th><th>잔여</th><th>진행률</th></tr>'+Object.keys(T).sort((a,b)=>T[b].length-T[a].length).slice(0,10).map(k=>row(k,T[k])).join("")+"</table>";
   const D={};GP.forEach(x=>{const w=W[x.key];if(w){const d=w.d||"-";(D[d]=D[d]||[0,0])[0]++}});JN.forEach(x=>{const w=W[x.key];if(w){const d=w.d||"-";(D[d]=D[d]||[0,0])[1]++}});
@@ -106,7 +107,7 @@ function plan(){const c=$("pc");if(!c||!OB.length||$("bt").classList.contains("o
 function planDraw(g,P,G,big){const X=x=>x*P.s+P.ox,Y=z=>z*P.s+P.oy,f=x=>FL<0||x.fl===FL;
   g.strokeStyle="#d9dde5";g.lineWidth=1;g.fillStyle="#9aa1ad";g.font="10px sans-serif";g.textAlign="center";g.textBaseline="middle";
   (META.grid||[]).forEach(q=>{g.beginPath();g.moveTo(X(q[1]),Y(q[2]));g.lineTo(X(q[3]),Y(q[4]));g.stroke();g.fillText(q[0],X(q[1])+(q[1]===q[3]?0:-12),Y(q[2])+(q[1]===q[3]?-8:0))});
-  g.lineCap="butt";OB.forEach(o=>{if(o.k!==1||!o.pl||!f(o))return;const d=o.j.filter(j=>W[j.key]).length;g.strokeStyle=PM==="g"||!o.j.length?"#c9cdd6":d===0?"#a9c0ee":d===o.j.length?"#7fd3a0":"#e8d068";g.lineWidth=Math.max(1,Math.min(o.pl[4],.6)*P.s);g.beginPath();g.moveTo(X(o.pl[0]),Y(o.pl[1]));g.lineTo(X(o.pl[2]),Y(o.pl[3]));g.stroke()});
+  g.lineCap="butt";OB.forEach(o=>{if(o.k!==1||!o.pl||!f(o))return;const d=o.j.filter(j=>W[j.key]).length;g.strokeStyle=PM!=="j"||!o.j.length?"#c9cdd6":d===0?"#a9c0ee":d===o.j.length?"#7fd3a0":"#e8d068";g.lineWidth=Math.max(1,Math.min(o.pl[4],.6)*P.s);g.beginPath();g.moveTo(X(o.pl[0]),Y(o.pl[1]));g.lineTo(X(o.pl[2]),Y(o.pl[3]));g.stroke()});
   // columns: a diamond split in four (up/right/down/left = the side the joint or gusset is on)
   const R=1.331*Math.max(6,Math.min(1.15*P.s,big?26:20)),CL=L=>{if(!L.length)return null;const d=L.filter(q=>W[q.key]).length;return d===0?"#ef4444":d===L.length?"#16c23a":"#f2c200"};
   G.cols.forEach(c=>{const x=X(c.x),y=Y(c.z),T=[[0,-R],[R,0],[0,R],[-R,0]];
@@ -116,10 +117,11 @@ function planDraw(g,P,G,big){const X=x=>x*P.s+P.ox,Y=z=>z*P.s+P.oy,f=x=>FL<0||x.
     const cc=CL(c.ctr);if(cc){g.fillStyle=cc;g.strokeStyle="#fff";g.beginPath();g.arc(x,y,R*.36,0,6.3);g.fill();g.stroke()}
     if(R>=15||big){g.fillStyle="#1d2330";g.font="bold 10px sans-serif";g.textAlign="center";g.textBaseline="top";g.fillText(c.mark,x,y+R+2)}});
   // joints that are not at a column (beam to beam): dots
-  const rj=Math.max(4,Math.min(.36*P.s,big?13:10));G.free.forEach(q=>{g.fillStyle=W[q.key]?"#16c23a":"#ef4444";g.beginPath();g.arc(X(q.x),Y(q.z),rj,0,6.3);g.fill();g.strokeStyle="#fff";g.lineWidth=1.2;g.stroke()})}
+  const rj=PM==="b"?1.331*Math.max(6,Math.min(1.15*P.s,big?26:20))*.8:Math.max(4,Math.min(.36*P.s,big?13:10));G.free.forEach(q=>{g.fillStyle=W[q.key]?"#16c23a":"#ef4444";g.beginPath();g.arc(X(q.x),Y(q.z),rj,0,6.3);g.fill();g.strokeStyle="#fff";g.lineWidth=1.2;g.stroke()})}
 let PM="j";
 function colGroups(){const f=x=>FL<0||x.fl===FL,C=new Map(),cols=[],free=[];const P={};OB.forEach(o=>{if(o.k===0&&o.pl){const x=(o.pl[0]+o.pl[2])/2,z=(o.pl[1]+o.pl[3])/2;let c=cols.find(q=>Math.abs(q.x-x)<.6&&Math.abs(q.z-z)<.6);if(!c){c={o,mark:o.mark,x,z,q:[[],[],[],[]],ctr:[]};cols.push(c)}else if(o.fl===1&&c.o.fl!==1){c.mark=o.mark;c.o=o}C.set(o,c)}});
   const put=(c,q)=>{const dx=q.x-c.x,dz=q.z-c.z;if(Math.hypot(dx,dz)<.12)c.ctr.push(q);else c.q[Math.abs(dx)>Math.abs(dz)?(dx>0?1:3):(dz>0?2:0)].push(q)};
+  if(PM==="b"){BP.forEach(q=>{f(q)&&free.push(q)});return {cols:[],free}}
   if(PM==="j")JN.forEach(j=>{if(!f(j))return;const c=j.c&&j.c.k===0?C.get(j.c):j.m.k===0?C.get(j.m):null;c?put(c,j):free.push(j)});
   else GP.forEach(q=>{if(!f(q))return;let b=null,bd=1.5*1.5;cols.forEach(c=>{const d=(c.x-q.x)**2+(c.z-q.z)**2;if(d<bd){bd=d;b=c}});b?put(b,q):free.push(q)});
   return {cols:cols.filter(c=>c.ctr.length||c.q.some(L=>L.length)),free}}
@@ -132,13 +134,13 @@ function planInit(){const c=$("pc");let dg=null;const lgp=()=>{$("lg").style.top
     if(b)focus3d(b);else{const x=(mx-PV.ox)/PV.s,z=(my-PV.oy)/PV.s;focus3d({x,y:ctl.target.y,z})}}dg=null})}
 // ---- export (plan + table)
 function sumRows(){const R=[],row=(nm,L,k)=>{const n=L.length,d=L.filter(x=>W[x.key]).length;R.push([nm,n,d,n-d,n?Math.round(d/n*1000)/10:0,k||""])};
-  [["거셋플레이트",GP],["용접 접합부",JN]].forEach(([nm,L])=>{FO.forEach(f=>{const l=L.filter(x=>x.fl===f);if(l.length)row(nm+" · "+FN[f],l)});row(nm+" 소계",L,"s")});row("합계",GP.concat(JN),"t");return R}
+  [["거셋플레이트",GP],["용접 접합부",JN],["베이스플레이트",BP]].forEach(([nm,L])=>{FO.forEach(f=>{const l=L.filter(x=>x.fl===f);if(l.length)row(nm+" · "+FN[f],l)});row(nm+" 소계",L,"s")});row("합계",GP.concat(JN,BP),"t");return R}
 function planImage(){const Wd=3508,Hd=2480,c=document.createElement("canvas");c.width=Wd;c.height=Hd;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,Wd,Hd);
   const TW=760,top=150,pw=Wd-TW-60,ph=Hd-top-40;let a=1e9,b=1e9,A=-1e9,B=-1e9;OB.forEach(o=>{if(o.pl){a=Math.min(a,o.pl[0],o.pl[2]);A=Math.max(A,o.pl[0],o.pl[2]);b=Math.min(b,o.pl[1],o.pl[3]);B=Math.max(B,o.pl[1],o.pl[3])}});
   const s=Math.min((pw-160)/(A-a),(ph-120)/(B-b)),P={s,ox:30+pw/2-(a+A)/2*s,oy:top+ph/2-(b+B)/2*s};
   g.save();g.beginPath();g.rect(30,top,pw,ph);g.clip();g.save();planDraw(g,P,colGroups(),1);g.restore();g.restore();g.strokeStyle="#9aa1ad";g.lineWidth=2;g.strokeRect(30,top,pw,ph);
   const t=new Date(),td=t.getFullYear()+"/"+String(t.getMonth()+1).padStart(2,"0")+"/"+String(t.getDate()).padStart(2,"0");
-  g.fillStyle="#1d2330";g.textAlign="left";g.textBaseline="middle";g.font="bold 54px sans-serif";g.fillText("철골 용접 현황 평면도 — "+(PM==="j"?"철골 용접":"거셋플레이트")+" · "+(FL<0?"전체":FN[FL]),30,60);
+  g.fillStyle="#1d2330";g.textAlign="left";g.textBaseline="middle";g.font="bold 54px sans-serif";g.fillText("철골 용접 현황 평면도 — "+(PM==="j"?"철골 용접":PM==="b"?"베이스플레이트":"거셋플레이트")+" · "+(FL<0?"전체":FN[FL]),30,60);
   g.font="30px sans-serif";g.fillStyle="#5b6474";g.fillText("기준일 "+td,30,118);let lx=330;[["#16c23a","완료"],["#ef4444","용접 전"],["#f2c200","일부 완료"]].forEach(([c2,n])=>{g.fillStyle=c2;g.fillRect(lx,102,34,34);g.fillStyle="#1d2330";g.fillText(n,lx+44,119);lx+=64+g.measureText(n).width});g.fillStyle="#5b6474";g.fillText("기둥 마름모의 네 조각 = 기둥 기준 상·하·좌·우 방향의 접합부",lx+10,119);
   // table
   const R=sumRows(),x0=Wd-TW,cw=[330,100,100,100,120],rh=58;let y=top;g.font="bold 34px sans-serif";g.fillStyle="#1d2330";g.fillText("용접 진행 현황",x0,y+22);y+=56;
@@ -146,7 +148,7 @@ function planImage(){const Wd=3508,Hd=2480,c=document.createElement("canvas");c.
   cell(["구분","전체","완료","잔여","진행률"],"#eef0f4","#1d2330",1);R.forEach(r=>cell([r[0],r[1].toLocaleString(),r[2].toLocaleString(),r[3].toLocaleString(),r[4].toFixed(1)+"%"],r[5]==="t"?"#1d2330":r[5]==="s"?"#f3f4f7":"#fff",r[5]==="t"?"#fff":"#1d2330",!!r[5]));
   g.textAlign="left";return c}
 function save(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
-function xName(ext){const t=new Date();return "용접현황_평면도_"+(PM==="j"?"철골용접":"거셋플레이트")+"_"+(FL<0?"전체":FN[FL].replace(/ /g,""))+"_"+t.getFullYear()+String(t.getMonth()+1).padStart(2,"0")+String(t.getDate()).padStart(2,"0")+"."+ext}
+function xName(ext){const t=new Date();return "용접현황_평면도_"+(PM==="j"?"철골용접":PM==="b"?"베이스플레이트":"거셋플레이트")+"_"+(FL<0?"전체":FN[FL].replace(/ /g,""))+"_"+t.getFullYear()+String(t.getMonth()+1).padStart(2,"0")+String(t.getDate()).padStart(2,"0")+"."+ext}
 async function exPdf(){const c=planImage(),jpg=new Uint8Array(await (await new Promise(r=>c.toBlob(r,"image/jpeg",.93))).arrayBuffer()),E=new TextEncoder(),parts=[],off=[];let n=0;const put=x=>{const u=typeof x==="string"?E.encode(x):x;parts.push(u);n+=u.length},obj=s=>{off.push(n);put(off.length+" 0 obj\n"+s+"\nendobj\n")};
   const PW=1190.55,PH=841.89,cs="q "+PW+" 0 0 "+PH+" 0 0 cm /I Do Q";put("%PDF-1.4\n");
   obj("<</Type/Catalog/Pages 2 0 R>>");obj("<</Type/Pages/Kids[3 0 R]/Count 1>>");obj("<</Type/Page/Parent 2 0 R/MediaBox[0 0 "+PW+" "+PH+"]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>");
@@ -158,11 +160,11 @@ async function exXls(){toast("엑셀 파일을 만드는 중…");if(!window.Exc
   const bd={style:"thin",color:{argb:"FF9AA1AD"}},B={top:bd,left:bd,bottom:bd,right:bd},hd=r=>r.eachCell(x=>{x.font={bold:true};x.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFEEF0F4"}};x.border=B;x.alignment={horizontal:"center"}});
   const s2=wb.addWorksheet("현황표");s2.columns=[{width:34},{width:10},{width:10},{width:10},{width:10}];hd(s2.addRow(["구분","전체","완료","잔여","진행률"]));sumRows().forEach(r=>{const x=s2.addRow([r[0],r[1],r[2],r[3],r[4]/100]);x.eachCell(c2=>{c2.border=B;if(r[5])c2.font={bold:true}});x.getCell(5).numFmt="0.0%"});
   const s3=wb.addWorksheet("목록");s3.columns=[{width:14},{width:18},{width:44},{width:10},{width:12}];hd(s3.addRow(["구분","층","위치","상태","완료일"]));
-  const add=(k,q,nm)=>{const w=W[q.key];s3.addRow([k,FN[q.fl],nm,w?"완료":"용접 전",w&&w.d?w.d.replace(/-/g,"/"):""])};GP.forEach(q=>add("거셋플레이트",q,"기둥 "+(q.mark||"-")));JN.forEach(q=>add("용접 접합부",q,JL(q)));s3.autoFilter="A1:E1";s3.views=[{state:"frozen",ySplit:1}];
+  const add=(k,q,nm)=>{const w=W[q.key];s3.addRow([k,FN[q.fl],nm,w?"완료":"용접 전",w&&w.d?w.d.replace(/-/g,"/"):""])};GP.forEach(q=>add("거셋플레이트",q,"기둥 "+(q.mark||"-")));JN.forEach(q=>add("용접 접합부",q,JL(q)));BP.forEach(q=>add("베이스플레이트",q,"기둥 "+(q.col||"-")+" 상부 ("+q.mark+")"));s3.autoFilter="A1:E1";s3.views=[{state:"frozen",ySplit:1}];
   save(new Blob([await wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),xName("xlsx"));toast("엑셀로 저장했습니다")}
 // ---- remove places that are not welds (kept in weld/x, restorable)
 let XD={},XL="{}";
-function itemLabel(k){const q=GP.concat(JN).find(x=>x.key===k);return !q?k:q.t==="g"?"거셋플레이트 · 기둥 "+(q.mark||"-")+" · "+FN[q.fl]:JL(q)+" · "+FN[q.fl]}
+function itemLabel(k){const q=GP.concat(JN,BP).find(x=>x.key===k);return !q?k:q.t==="p"?"베이스플레이트 · 기둥 "+(q.col||"-")+" 상부":q.t==="g"?"거셋플레이트 · 기둥 "+(q.mark||"-")+" · "+FN[q.fl]:JL(q)+" · "+FN[q.fl]}
 async function delSel(){const ks=[...SEL];if(!ks.length)return;if(!confirm("선택한 "+ks.length+"곳을 용접 부위에서 삭제할까요?\n\n수량·평면도·데크 판개 조건에서 모두 빠집니다. 위쪽 「삭제한 부위 복구」에서 되돌릴 수 있습니다."))return;
   const body={};ks.forEach(k=>body[k]={l:itemLabel(k),t:Date.now()});try{const r=await fetch(FB+"/x.json",{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw 0;toast(ks.length+"곳 삭제 — 화면을 다시 불러옵니다");setTimeout(()=>location.reload(),600)}catch(e){toast("삭제 실패 — 연결을 확인하세요")}}
 function xrbInit(){const n=Object.keys(XD).length,b=$("xrb");b.style.display=n?"":"none";b.textContent="삭제한 부위 복구 ("+n+")";b.onclick=()=>{let o=$("xov");if(o){o.remove();return}o=document.createElement("div");o.id="xov";o.style.cssText="position:absolute;z-index:9;right:12px;top:"+($("top").offsetHeight+8)+"px;width:400px;max-width:92vw;max-height:60%;overflow:auto;background:#fff;border:1px solid var(--ln);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:10px;font-size:12.5px";
@@ -171,7 +173,7 @@ function xrbInit(){const n=Object.keys(XD).length,b=$("xrb");b.style.display=n?"
 async function xWatch(){try{const d=await (await fetch(FB+"/x.json")).json()||{};if(JSON.stringify(d)!==XL&&!SEL.size)location.reload()}catch(e){}}
 // ---- data sync
 let pend=0;const SEL=new Set();let MSON=0;
-function msBar(){const e=$("ms");if(!e)return;e.style.display=SEL.size?"flex":"none";if(SEL.size){let g=0,j=0;SEL.forEach(k=>k[0]==="g"?g++:j++);$("msn").textContent="선택 "+SEL.size+"개"+(g&&j?" (거셋 "+g+" · 접합부 "+j+")":g?" (거셋플레이트)":" (용접 접합부)")}}
+function msBar(){const e=$("ms");if(!e)return;e.style.display=SEL.size?"flex":"none";if(SEL.size){let g=0,j=0,b=0;SEL.forEach(k=>k[0]==="g"?g++:k[0]==="p"?b++:j++);$("msn").textContent="선택 "+SEL.size+"개 ("+[g&&"거셋 "+g,j&&"접합부 "+j,b&&"베이스 "+b].filter(Boolean).join(" · ")+")"}}
 function selTog(x,y){const b=pick(x,y);if(!b)return;const t=target(b);if(t.msg){toast(t.msg);return}SEL.has(t.key)?SEL.delete(t.key):SEL.add(t.key);colorAll()}
 async function setMany(on){const ks=[...SEL];if(!ks.length)return;const d=$("dt").value||today(),body={};ks.forEach(k=>{if(on){if(!W[k]){W[k]={d,t:Date.now()};body[k]=W[k]}}else if(W[k]){delete W[k];body[k]=null}});const n=Object.keys(body).length;SEL.clear();pull.l="";colorAll();toast(n?(n+"개 "+(on?"용접 완료 ✔":"완료 해제")):(on?"이미 모두 완료 상태입니다":"완료된 항목이 없습니다"));if(!n)return;pend++;
   try{const r=await fetch(FB+"/j.json",{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw 0}catch(e){toast("저장 실패 — 네트워크를 확인하세요")}pend--}
@@ -184,11 +186,11 @@ function hitItem(h){const {list,tri}=h.object.userData;let lo=0,hi=list.length-1
 function pick(x,y){const r=rnd.domElement.getBoundingClientRect();mp.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);ray.setFromCamera(mp,cam);
   const ms=Object.values(GRP).filter(m=>m.visible),hs=ray.intersectObjects(ms,false);if(!hs.length)return null;
   const d0=hs[0].distance;let best=null;
-  for(const h of hs){if(h.distance>d0+.06)break;const it=hitItem(h),pr=it.t==="j"?0:it.t==="g"?1:2;if(!best||pr<best.pr)best={pr,it,h}}
+  for(const h of hs){if(h.distance>d0+.06)break;const it=hitItem(h),pr=it.t==="j"?0:it.t==="g"||it.t==="p"?1:2;if(!best||pr<best.pr)best={pr,it,h}}
   return best}
 function target(b){ // -> {key,label} or {msg}
   const it=b.it;if(it.t==="g")return {key:it.key,label:"거셋플레이트"+(it.mark?" ("+it.mark+")":"")};
-  if(it.t==="j")return {key:it.key,label:JL(it)};
+  if(it.t==="j")return {key:it.key,label:JL(it)};if(it.t==="p")return {key:it.key,label:"베이스플레이트 (기둥 "+(it.col||"-")+" 상부)"};
   if(!it.j.length)return {msg:it.k===0?"이 기둥에는 용접 접합부가 없습니다 — 거셋플레이트나 접합부(빨간 공)를 더블클릭하세요":"용접 접합부가 없는 부재입니다 (볼트 접합)"};
   let j=it.j[0],bd=1e9;it.j.forEach(q=>{const d=b.h.point.distanceToSquared(new THREE.Vector3(q.x,q.y,q.z));if(d<bd){bd=d;j=q}});
   return {key:j.key,label:JL(j)}}
@@ -196,6 +198,7 @@ function dbl(x,y){const b=pick(x,y);if(!b)return;const t=target(b);if(t.msg){toa
 function tip(x,y){const e=$("tip"),b=pick(x,y);if(!b){e.style.display="none";return}const it=b.it;let h="";
   const stt=k=>W[k]?'<span style="color:#86efac">용접 완료 '+(W[k].d||"").replace(/-/g,"/")+"</span>":'<span style="color:#fca5a5">용접 전</span>';
   if(it.t==="g")h="<b>거셋플레이트</b><br>기둥 "+(it.mark||"-")+" · "+FN[it.fl]+"<br>"+stt(it.key);
+  else if(it.t==="p")h="<b>베이스플레이트</b><br>기둥 "+(it.col||"-")+" 상부 · "+it.mark+" "+it.prof+"<br>"+stt(it.key);
   else if(it.t==="j")h="<b>용접 접합부</b><br>"+JL(it)+"<br>"+FN[it.fl]+" · "+(it.nb?"가볼트 "+it.nb+"개":"가설·레이커 맞댐 용접")+"<br>"+stt(it.key);
   else{h="<b>"+it.name+"</b> "+it.mark+"<br>"+it.prof;if(it.j.length)h+="<br>용접 접합부 "+it.j.filter(j=>W[j.key]).length+" / "+it.j.length+" 완료"}
   e.innerHTML=h;e.style.display="block";e.style.left=Math.min(x+14,innerWidth-270)+"px";e.style.top=(y+16)+"px"}
@@ -207,10 +210,13 @@ async function init(){
   OB=mj.o.map(a=>({t:"o",guid:a[0],mark:a[1],name:a[2],prof:a[3],fl:a[4],k:a[5],vS:a[6],vN:a[7],iS:a[8],iN:a[9],pl:a[10],j:[]}));
   GP=mj.g.map(a=>({t:"g",key:"g_"+key(a[0]),mark:a[1],fl:a[2],vS:a[3],vN:a[4],iS:a[5],iN:a[6],x:a[7],y:a[8],z:a[9]}));
   JN=mj.j.map(a=>{const m=OB[a[0]],c=a[1]>=0?OB[a[1]]:null,j={t:"j",m,c,fl:a[7],nb:a[6],key:"b_"+key(a[5]),x:a[2],y:a[3],z:a[4]};m.j.push(j);return j});
+  BP=OB.filter(o=>o.name==="PLATE"&&/CBP/.test(o.mark)).map(o=>{o.bp=1;let x=0,y=0,z=0;const P=META.P,mn=META.min,ex=META.ext;for(let k=0;k<o.vN;k++){const s=(o.vS+k)*3;x+=P[s];y+=P[s+1];z+=P[s+2]}x=x/o.vN/65535*ex[0]+mn[0];y=y/o.vN/65535*ex[1]+mn[1];z=z/o.vN/65535*ex[2]+mn[2];
+    let cm="",bd=1;OB.forEach(c=>{if(c.k!==0||!c.pl)return;const d=Math.hypot((c.pl[0]+c.pl[2])/2-x,(c.pl[1]+c.pl[3])/2-z);if(d<bd){bd=d;cm=c.mark}});
+    return {t:"p",key:"p_"+key(o.guid),mark:o.mark,col:cm,prof:o.prof,fl:o.fl,vS:o.vS,vN:o.vN,iS:o.iS,iN:o.iN,x,y,z,sc:[1.35,3,1.35]}}).filter(q=>!XD[q.key]);
   scene=new THREE.Scene();scene.background=new THREE.Color("#eef0f4");
   scene.add(new THREE.HemisphereLight(0xffffff,0x9aa0aa,1.5));const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(.5,1,.3);scene.add(dl);
   GRP.C=mkMesh(OB.filter(o=>o.k===0));
-  FO.forEach(f=>{GRP["A"+f]=mkMesh(OB.filter(o=>o.k!==0&&o.fl===f));const g=GP.filter(o=>o.fl===f);if(g.length)GRP["G"+f]=mkMesh(g,{basic:1}),GRP["G"+f].add(new THREE.LineSegments(new THREE.EdgesGeometry(GRP["G"+f].geometry,30),new THREE.LineBasicMaterial({color:0x3a2a00})));const j=JN.filter(o=>o.fl===f);if(j.length)GRP["J"+f]=mkJoints(j)});
+  FO.forEach(f=>{GRP["A"+f]=mkMesh(OB.filter(o=>o.k!==0&&o.fl===f&&!o.bp));const bq=BP.filter(o=>o.fl===f);if(bq.length)GRP["P"+f]=mkMesh(bq,{basic:1}),GRP["P"+f].add(new THREE.LineSegments(new THREE.EdgesGeometry(GRP["P"+f].geometry,30),new THREE.LineBasicMaterial({color:0x3a0a3a})));const g=GP.filter(o=>o.fl===f);if(g.length)GRP["G"+f]=mkMesh(g,{basic:1}),GRP["G"+f].add(new THREE.LineSegments(new THREE.EdgesGeometry(GRP["G"+f].geometry,30),new THREE.LineBasicMaterial({color:0x3a2a00})));const j=JN.filter(o=>o.fl===f);if(j.length)GRP["J"+f]=mkJoints(j)});
   Object.values(GRP).forEach(m=>scene.add(m));
   const box=new THREE.Box3().setFromObject(GRP.A1||GRP.C),c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3());
   rnd=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:QS.has("shot")});rnd.setPixelRatio(Math.min(devicePixelRatio,2));$("cv").appendChild(rnd.domElement);
@@ -228,7 +234,7 @@ async function init(){
   el.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse"||e.buttons)return;clearTimeout(ht);const x=e.clientX,y=e.clientY;ht=setTimeout(()=>tip(x,y),140)});
   el.addEventListener("pointerleave",()=>{clearTimeout(ht);$("tip").style.display="none"});
   $("fl").onclick=e=>{const b=e.target.closest("button");b&&setFloor(+b.dataset.f)};
-  window.__W={pick,dbl,OB,GP,JN,cam,ctl,get W(){return W},render(){rnd.render(scene,cam)},proj(p){const v=new THREE.Vector3(p.x,p.y,p.z).project(cam),r=el.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}};
+  window.__W={pick,dbl,OB,GP,JN,BP,cam,ctl,get W(){return W},render(){rnd.render(scene,cam)},proj(p){const v=new THREE.Vector3(p.x,p.y,p.z).project(cam),r=el.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}};
   pull();setInterval(()=>{document.hidden||pull()},8000);document.addEventListener("visibilitychange",()=>{document.hidden||pull()});
 }
 init().catch(e=>{$("load").textContent="모델을 불러오지 못했습니다: "+(e&&e.message||e)});
