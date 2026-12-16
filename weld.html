@@ -220,6 +220,7 @@ async function init(){
     return {t:"p",key:"p_"+key(o.guid),mark:o.mark,col:cm,prof:o.prof,fl:o.fl,vS:o.vS,vN:o.vN,iS:o.iS,iN:o.iN,x,y,z,sc:[1.35,3,1.35]}}).filter(q=>!XD[q.key]);
   // keep joint balls clear of the base plate on top of the column
   BP.forEach(b=>JN.forEach(j=>{if(Math.abs(j.y-b.y)>.8)return;let dx=j.x-b.x,dz=j.z-b.z,d=Math.hypot(dx,dz);if(d>=.78)return;if(d<.05&&j.m.pl){dx=(j.m.pl[0]+j.m.pl[2])/2-b.x;dz=(j.m.pl[1]+j.m.pl[3])/2-b.z;d=Math.hypot(dx,dz)||1}j.x=b.x+dx/d*.82;j.z=b.z+dz/d*.82}));
+  JN.forEach(j=>{const c=j.c&&j.c.k===0?j.c:j.m.k===0?j.m:null,o=c===j.m?j.c:j.m;if(!c||!c.pl)return;const cx=(c.pl[0]+c.pl[2])/2,cz=(c.pl[1]+c.pl[3])/2;let dx=j.x-cx,dz=j.z-cz,d=Math.hypot(dx,dz);if(d>=.78)return;if(d<.05){if(!o||!o.pl)return;dx=(o.pl[0]+o.pl[2])/2-cx;dz=(o.pl[1]+o.pl[3])/2-cz;d=Math.hypot(dx,dz)||1}j.x=cx+dx/d*.82;j.z=cz+dz/d*.82});
   const colAt=q=>{let b=null,bd=1.5;OB.forEach(c=>{if(c.k!==0||!c.pl)return;const d=Math.hypot((c.pl[0]+c.pl[2])/2-q.x,(c.pl[1]+c.pl[3])/2-q.z)+(q.mark&&c.mark===q.mark?0:.4);if(d<bd){bd=d;b=c}});return b};
   GP.forEach(q=>{q.co=colAt(q)});BP.forEach(q=>{q.co=colAt({x:q.x,z:q.z})});GP.concat(JN,BP).forEach(q=>{KM[q.key]=q});
   scene=new THREE.Scene();scene.background=new THREE.Color("#eef0f4");
