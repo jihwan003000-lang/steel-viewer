@@ -337,7 +337,7 @@ function xSheet(wb,Mo,view,img){var mo=view==="m",N=Mo.N,dy=Mo.days,LC=mo?{a:[1,
   lab(6,NC,8,NC,"비  고",41,{t:"medium",l:"thin",r:"medium",b:"thin"},null,null,"F2F2F2");
   for(i=0;i<N;i++){var dw=i%7,sh=dw===0||D.hol[dy[i]],fc=sh?"FF0000":dw===6?"00B0F0":"000000";[7,8].forEach(function(r){var c=ws.getCell(r,7+i);c.value=r===7?DOWN[dw]:+dy[i].slice(8);c.font=F(29,fc);c.alignment={horizontal:"center",vertical:"middle"};c.fill=fill(sh?"FDEADA":"F2F2F2");bd(r,7+i,{left:dw===0?"thin":"hair",right:dw===6?"thin":"hair",top:"hair",bottom:r===8?"thin":"hair"})})}
   HR=8;r0=9}
- var vis=Mo.rows,R=vis.map(function(b){return b.r}),S=spans(R),R0=[],R1=[],r=r0,LR=mo?[36.2,15,11.4]:[46.8,15.6],fs=mo?{a:24,d:20,e:20,k:18,tx:18,n:12}:{a:37,d:32,e:32,k:29,tx:28,n:28},shade=mo?"D9D9D9":"FDEADA";
+ var vis=Mo.rows,R=vis.map(function(b){return b.r}),S=spans(R),R0=[],R1=[],r=r0,LR=mo?[36.2,15,11.4]:[46.8,15.6],fs=mo?{a:24,d:20,e:20,k:18,tx:18,n:12}:{a:37,d:32,e:32,k:29,tx:26,n:28},shade=mo?"D9D9D9":"FDEADA";
  vis.forEach(function(b,i){var n=b.nl*LR.length+1,TH=R[i].k?(mo?12.9:15.6):(mo?5.5:6.7);R0.push(r);for(var j=0;j<n;j++){var row=ws.getRow(r+j);row.height=j<b.nl*LR.length?LR[j%LR.length]:TH;if(vis[i].hid)row.hidden=true}r+=n;R1.push(r-1)});var last=r-1;
  vis.forEach(function(b,i){var rw=R[i],s=S[i],t=s.t,ra=R0[i],rb=R1[i],tk=rw.k==="실행"?"hair":"thin",bk=rw.k==="계획"?"hair":"thin",ms=t===0,cream=ms?"FFF2CC":null,a0=rw.a?LC.d[0]:LC.a[0];
   if(t===0)lab(ra,LC.a[0],rb,LC.k[1],rw.a,mo?20:37,{t:"thin",l:"medium",r:"thin",b:"thin"},null,null,cream);
