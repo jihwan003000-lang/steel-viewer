@@ -31,18 +31,18 @@ canvas{display:block;touch-action:none}
 <div id="top"><h1>철골 용접 현황</h1>
 <div class="tabs" id="fl"><button data-f="-1" class="on">전체</button><button data-f="1">지상1층</button><button data-f="0">지하1층</button></div>
 <span class="chip"><i style="background:var(--gp)"></i>거셋플레이트 <b id="cg">-</b><span class="bar"><u id="bg" style="width:0"></u></span></span>
-<span class="chip"><i style="background:var(--mb)"></i>기둥 접합 부재 <b id="cj">-</b><span class="bar"><u id="bj" style="width:0"></u></span></span>
+<span class="chip"><i style="background:var(--mb)"></i>용접 접합부 <b id="cj">-</b><span class="bar"><u id="bj" style="width:0"></u></span></span>
 <label>완료일 <input type="date" id="dt"></label>
 <span id="st"></span></div>
 <div id="cv"></div><div id="tip"></div><div id="toast"></div>
-<div id="lg"><div><i style="background:#f59e0b"></i>거셋플레이트 — 용접 전</div><div><i style="background:#4f7fe0"></i>기둥 접합 부재 — 용접 전</div><div><i style="background:#eab308"></i>기둥 접합 부재 — 일부 완료</div><div><i style="background:#16a34a"></i>용접 완료</div><div><i style="background:#ef4444;border-radius:50%"></i>접합부 표시(용접 전)</div>
+<div id="lg"><div><i style="background:#f59e0b"></i>거셋플레이트 — 용접 전</div><div><i style="background:#4f7fe0"></i>용접 접합 부재 — 용접 전</div><div><i style="background:#eab308"></i>용접 접합 부재 — 일부 완료</div><div><i style="background:#16a34a"></i>용접 완료</div><div><i style="background:#ef4444;border-radius:50%"></i>접합부 표시(용접 전)</div>
 <div class="h">더블클릭(모바일은 두 번 탭): 용접 완료 체크 / 다시 하면 해제<br>드래그 회전 · 휠 확대 · 오른쪽 드래그 이동</div></div>
 <div id="load">3D 모델을 불러오는 중…</div>
 <script type="importmap">{"imports":{"three":"./weld/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from "three";
 import {OrbitControls} from "./weld/OrbitControls.js";
-const V="1",FB="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/weld";
+const JL=j=>j.m.name+" "+j.m.mark+(j.c?" ↔ "+(j.c.k===0?"기둥 ":j.c.name+" ")+j.c.mark:"");const V="2",FB="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/weld";
 const $=id=>document.getElementById(id),QS=new URLSearchParams(location.search);
 const today=()=>{const d=new Date(Date.now()+9*36e5);return d.toISOString().slice(0,10)};
 $("dt").value=today();
@@ -89,17 +89,16 @@ function pick(x,y){const r=rnd.domElement.getBoundingClientRect();mp.set((x-r.le
   return best}
 function target(b){ // -> {key,label} or {msg}
   const it=b.it;if(it.t==="g")return {key:it.key,label:"거셋플레이트"+(it.mark?" ("+it.mark+")":"")};
-  if(it.t==="j")return {key:it.key,label:it.m.name+" "+it.m.mark+" ↔ 기둥 "+it.c.mark};
-  if(it.k===0)return {msg:"기둥은 체크 대상이 아닙니다 — 거셋플레이트나 기둥에 붙는 부재를 더블클릭하세요"};
-  if(!it.j.length)return {msg:"기둥에 직접 붙지 않는 부재입니다"};
+  if(it.t==="j")return {key:it.key,label:JL(it)};
+  if(!it.j.length)return {msg:it.k===0?"이 기둥에는 용접 접합부가 없습니다 — 거셋플레이트나 접합부(빨간 공)를 더블클릭하세요":"용접 접합부가 없는 부재입니다 (볼트 접합)"};
   let j=it.j[0],bd=1e9;it.j.forEach(q=>{const d=b.h.point.distanceToSquared(new THREE.Vector3(q.x,q.y,q.z));if(d<bd){bd=d;j=q}});
-  return {key:j.key,label:it.name+" "+it.mark+" ↔ 기둥 "+j.c.mark}}
+  return {key:j.key,label:JL(j)}}
 function dbl(x,y){const b=pick(x,y);if(!b)return;const t=target(b);if(t.msg){toast(t.msg);return}setW(t.key,!W[t.key],t.label)}
 function tip(x,y){const e=$("tip"),b=pick(x,y);if(!b){e.style.display="none";return}const it=b.it;let h="";
   const stt=k=>W[k]?'<span style="color:#86efac">용접 완료 '+(W[k].d||"").replace(/-/g,"/")+"</span>":'<span style="color:#fca5a5">용접 전</span>';
   if(it.t==="g")h="<b>거셋플레이트</b><br>기둥 "+(it.mark||"-")+" · "+(it.fl?"지상1층":"지하1층")+"<br>"+stt(it.key);
-  else if(it.t==="j")h="<b>접합부</b><br>"+it.m.name+" "+it.m.mark+" ↔ 기둥 "+it.c.mark+"<br>"+stt(it.key);
-  else{h="<b>"+it.name+"</b> "+it.mark+"<br>"+it.prof;if(it.j.length)h+="<br>기둥 접합 "+it.j.filter(j=>W[j.key]).length+" / "+it.j.length+" 완료"}
+  else if(it.t==="j")h="<b>용접 접합부</b><br>"+JL(it)+"<br>가볼트 "+it.nb+"개<br>"+stt(it.key);
+  else{h="<b>"+it.name+"</b> "+it.mark+"<br>"+it.prof;if(it.j.length)h+="<br>용접 접합부 "+it.j.filter(j=>W[j.key]).length+" / "+it.j.length+" 완료"}
   e.innerHTML=h;e.style.display="block";e.style.left=Math.min(x+14,innerWidth-270)+"px";e.style.top=(y+16)+"px"}
 // ---- init
 async function init(){
@@ -107,7 +106,7 @@ async function init(){
   const raw=await gunzip(bb);META=mj;META.P=new Uint16Array(raw,0,mj.V*3);META.I=new Uint16Array(raw,mj.io,mj.I);
   OB=mj.o.map(a=>({t:"o",guid:a[0],mark:a[1],name:a[2],prof:a[3],fl:a[4],k:a[5],vS:a[6],vN:a[7],iS:a[8],iN:a[9],j:[]}));
   GP=mj.g.map(a=>({t:"g",key:"g_"+key(a[0]),mark:a[1],fl:a[2],vS:a[3],vN:a[4],iS:a[5],iN:a[6]}));
-  JN=mj.j.map(a=>{const m=OB[a[0]],c=OB[a[1]],j={t:"j",m,c,fl:m.fl,key:"j_"+key(m.guid)+"_"+key(c.guid),x:a[2],y:a[3],z:a[4]};m.j.push(j);return j});
+  JN=mj.j.map(a=>{const m=OB[a[0]],c=a[1]>=0?OB[a[1]]:null,j={t:"j",m,c,fl:a[7],nb:a[6],key:"b_"+key(a[5]),x:a[2],y:a[3],z:a[4]};m.j.push(j);return j});
   scene=new THREE.Scene();scene.background=new THREE.Color("#eef0f4");
   scene.add(new THREE.HemisphereLight(0xffffff,0x9aa0aa,1.5));const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(.5,1,.3);scene.add(dl);
   GRP.C=mkMesh(OB.filter(o=>o.k===0));
