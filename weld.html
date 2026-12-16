@@ -225,7 +225,7 @@ async function init(){
   GP.forEach(q=>{q.co=colAt(q)});BP.forEach(q=>{q.co=colAt({x:q.x,z:q.z})});GP.concat(JN,BP).forEach(q=>{KM[q.key]=q});
   // gusset plate that belongs to a member-to-column joint: same column, same side, same level
   {const side=(dx,dz)=>Math.abs(dx)>Math.abs(dz)?(dx>0?1:3):(dz>0?2:0),B=new Map();GP.forEach(g=>{if(!g.co)return;(B.get(g.co)||B.set(g.co,[]).get(g.co)).push(g)});
-   JN.forEach(j=>{const c=j.c&&j.c.k===0?j.c:j.m.k===0?j.m:null,L=c&&B.get(c);if(!L||!c.pl)return;const cx=(c.pl[0]+c.pl[2])/2,cz=(c.pl[1]+c.pl[3])/2,s=side(j.x-cx,j.z-cz);let b=null,bd=1.3;L.forEach(g=>{if(side(g.x-cx,g.z-cz)!==s)return;const d=Math.abs(g.y-j.y);if(d<bd){bd=d;b=g}});if(b)j.gp=b})}
+   const CC=[...B.keys()].filter(c=>c.pl).map(c=>({c,cx:(c.pl[0]+c.pl[2])/2,cz:(c.pl[1]+c.pl[3])/2}));JN.forEach(j=>{const nc=j.c&&j.c.k===0?j.c:j.m.k===0?j.m:null;let b=null,bd=1.3;CC.forEach(q=>{if(q.c!==nc&&Math.hypot(j.x-q.cx,j.z-q.cz)>1.05)return;const s=side(j.x-q.cx,j.z-q.cz);B.get(q.c).forEach(g=>{if(side(g.x-q.cx,g.z-q.cz)!==s)return;const d=Math.abs(g.y-j.y)+(q.c===nc?0:.01);if(d<bd){bd=d;b=g}})});if(b)j.gp=b})}
   scene=new THREE.Scene();scene.background=new THREE.Color("#eef0f4");
   scene.add(new THREE.HemisphereLight(0xffffff,0x9aa0aa,1.5));const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(.5,1,.3);scene.add(dl);
   GRP.C=mkMesh(OB.filter(o=>o.k===0));
