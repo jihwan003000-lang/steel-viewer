@@ -108,7 +108,7 @@ function planDraw(g,P,G,big){const X=x=>x*P.s+P.ox,Y=z=>z*P.s+P.oy,f=x=>FL<0||x.
   (META.grid||[]).forEach(q=>{g.beginPath();g.moveTo(X(q[1]),Y(q[2]));g.lineTo(X(q[3]),Y(q[4]));g.stroke();g.fillText(q[0],X(q[1])+(q[1]===q[3]?0:-12),Y(q[2])+(q[1]===q[3]?-8:0))});
   g.lineCap="butt";OB.forEach(o=>{if(o.k!==1||!o.pl||!f(o))return;const d=o.j.filter(j=>W[j.key]).length;g.strokeStyle=PM==="g"||!o.j.length?"#c9cdd6":d===0?"#a9c0ee":d===o.j.length?"#7fd3a0":"#e8d068";g.lineWidth=Math.max(1,Math.min(o.pl[4],.6)*P.s);g.beginPath();g.moveTo(X(o.pl[0]),Y(o.pl[1]));g.lineTo(X(o.pl[2]),Y(o.pl[3]));g.stroke()});
   // columns: a diamond split in four (up/right/down/left = the side the joint or gusset is on)
-  const R=1.1*Math.max(6,Math.min(1.15*P.s,big?26:20)),CL=L=>{if(!L.length)return null;const d=L.filter(q=>W[q.key]).length;return d===0?"#ef4444":d===L.length?"#16c23a":"#f2c200"};
+  const R=1.21*Math.max(6,Math.min(1.15*P.s,big?26:20)),CL=L=>{if(!L.length)return null;const d=L.filter(q=>W[q.key]).length;return d===0?"#ef4444":d===L.length?"#16c23a":"#f2c200"};
   G.cols.forEach(c=>{const x=X(c.x),y=Y(c.z),T=[[0,-R],[R,0],[0,R],[-R,0]];
     g.fillStyle="#3d424d";g.beginPath();g.moveTo(x,y-R);g.lineTo(x+R,y);g.lineTo(x,y+R);g.lineTo(x-R,y);g.closePath();g.fill();
     for(let i=0;i<4;i++){const col=CL(c.q[i]);if(!col)continue;const a=T[i],p=T[(i+3)%4],n=T[(i+1)%4];const kite=(k,cl)=>{g.fillStyle=cl;g.beginPath();g.moveTo(x,y);g.lineTo(x+(a[0]+p[0])/2*k,y+(a[1]+p[1])/2*k);g.lineTo(x+a[0]*k,y+a[1]*k);g.lineTo(x+(a[0]+n[0])/2*k,y+(a[1]+n[1])/2*k);g.closePath();g.fill()};const lo=c.q[i].filter(q=>q.fl===0),hi=c.q[i].filter(q=>q.fl!==0);if(PM==="g"&&lo.length&&hi.length){kite(1,CL(hi));kite(.62,"#fff");kite(.56,CL(lo))}else kite(1,col)}
