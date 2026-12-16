@@ -55,7 +55,7 @@ canvas{display:block;touch-action:none}
 <script type="module">
 import * as THREE from "three";
 import {OrbitControls} from "./weld/OrbitControls.js";
-const JL=j=>j.m.name+" "+j.m.mark+(j.c?" ↔ "+(j.c.k===0?"기둥 ":j.c.name+" ")+j.c.mark:"");const V="8",FB="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/weld";
+const JL=j=>j.m.name+" "+j.m.mark+(j.c?" ↔ "+(j.c.k===0?"기둥 ":j.c.name+" ")+j.c.mark:"");const V="9",FB="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/weld";
 const $=id=>document.getElementById(id),QS=new URLSearchParams(location.search);
 const today=()=>{const d=new Date(Date.now()+9*36e5);return d.toISOString().slice(0,10)};
 $("dt").value=today();
