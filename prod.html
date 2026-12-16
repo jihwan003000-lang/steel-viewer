@@ -67,11 +67,20 @@ L.forEach(function(r){if(!r||!r.n||r.d<lo||r.d>hi||(r.z||[]).indexOf(b)<0)return
 /* people are counted by the row's 세부공종 (r.e) only */
 if(kind==="철골"){if(r.e!=="철골설치"||/레이커/.test(t)!==rk)return}else if(kind==="데크"){if(r.e!=="데크판개")return}else if(need==="철근"){if(r.e!=="철근작업")return}else if(need&&t.replace(/ /g,"").indexOf(need)<0)return;
 n+=r.n/(r.z.length||1);ds[r.d]=1});return{n:Math.round(n*10)/10,d:Object.keys(ds).length,dates:ds}}
-function rows(kind){var key=kind==="철골"?"s":"k",R=(D.prod.r||{})[key]||{},T=((D.prod.t||{})[key])||{},div=kind==="철골"?1000:1,out=[];
+/* 철골 설치 인원: 철골 출력일보(pin.sl 날짜별 철골 인원, pin.slTo 까지) + 그 뒤는 일일작업 예정사항 철골설치 행. 구역 이름이 아니라 3D 설치일로 연결한다.
+   설치 실적이 있는 날 → 그날 설치한 구역에 중량 비율로. 설치가 없던 날(하역 등) → 7일 안의 다음 설치일(없으면 직전 설치일) 구역에 붙인다. */
+function stAlloc(){var T=((D.prod.t||{}).s)||{},P=D.pin||{},sl=P.sl||{},to=P.slTo||"",day={},by={},A={};
+Object.keys(sl).forEach(function(d){if(sl[d]>0)day[d]=+sl[d]});
+(P.lab||[]).forEach(function(r){if(r&&r.n&&r.e==="철골설치"&&r.d>to)day[r.d]=(day[r.d]||0)+r.n});
+Object.keys(T).forEach(function(t0){var t=dec(t0).split("|");(by[t[0]]=by[t[0]]||[]).push([t[1]+"|"+t[2],T[t0][1]||0])});
+var ids=Object.keys(by).sort();
+Object.keys(day).forEach(function(d){var tg=by[d]?d:null;if(!tg){var nx=ids.filter(function(x){return x>d})[0],pv=ids.filter(function(x){return x<d}).pop();tg=nx&&calDiff(nx,d)<=7?nx:(pv||nx)}if(!tg)return;
+var L=by[tg],s=0;L.forEach(function(x){s+=x[1]});L.forEach(function(x){var a=A[x[0]]=A[x[0]]||{n:0,dates:{},inst:{}};a.n+=day[d]*(s?x[1]/s:1/L.length);a.dates[d]=1;a.inst[tg]=1})});return A}
+function rows(kind){var SA=kind==="철골"?stAlloc():null;var key=kind==="철골"?"s":"k",R=(D.prod.r||{})[key]||{},T=((D.prod.t||{})[key])||{},div=kind==="철골"?1000:1,out=[];
 Object.keys(R).forEach(function(k0){var k=dec(k0).split("|"),z=k[0],fl=FL[k[1]]||k[1]||"1F",v=R[k0],o={kind:kind,z:z,fl:fl,n:v[0],q:v[1]/div,nd:v[2],qd:v[3]/div,days:{}};
 Object.keys(T).forEach(function(t0){var t=dec(t0).split("|");if(t[1]!==z||t[2]!==k[1])return;var x=T[t0],lo=x[2]||t[0];o.days[t0]=[t[0],x[1]/div];if(!o.first||lo<o.first)o.first=lo;if(!o.last||t[0]>o.last)o.last=t[0]});
 o.rem=Math.max(0,o.q-o.qd);o.pct=o.q?o.qd/o.q*100:0;o.fin=o.n>0&&(o.nd>=o.n||o.pct>=95);o.wd=o.first?wdCount(o.first,o.last):0;o.rate=o.wd?o.qd/o.wd:0;
-if(o.first){var hi=o.fin?o.last:TD,l=labor(kind,z,fl,kind==="데크"?nextD(o.first,-2):o.first,hi);o.lab=l;if(l.n){var q=0;Object.keys(o.days).forEach(function(i){var d=o.days[i][0];var lo2=Object.keys(l.dates).sort()[0];if(d>=lo2)q+=o.days[i][1]});o.labq=q;o.pmd=q/l.n}}
+if(SA){var sa=SA[z+"|"+k[1]];if(sa&&sa.n){o.lab={n:Math.round(sa.n*10)/10,d:Object.keys(sa.dates).length,dates:sa.dates};var q0=0;Object.keys(o.days).forEach(function(i){if(sa.inst[o.days[i][0]])q0+=o.days[i][1]});o.labq=q0;o.pmd=q0/sa.n}else o.lab={n:0,d:0}}else if(o.first){var hi=o.fin?o.last:TD,l=labor(kind,z,fl,kind==="데크"?nextD(o.first,-2):o.first,hi);o.lab=l;if(l.n){var q=0;Object.keys(o.days).forEach(function(i){var d=o.days[i][0];var lo2=Object.keys(l.dates).sort()[0];if(d>=lo2)q+=o.days[i][1]});o.labq=q;o.pmd=q/l.n}}
 out.push(o)});return out}
 function avgRate(L){var U=L.filter(function(o){return o.z!=="-"&&o.wd>=2&&o.pct>=50}).sort(function(a,b){return a.last<b.last?1:-1}).slice(0,4),q=0,d=0;U.forEach(function(o){q+=o.qd;d+=o.wd});return{r:d?q/d:0,n:U.length}}
 function siteAvg(key,div){var T=(D.prod.t||{})[key]||{},ds={},q=0,n=0;Object.keys(T).forEach(function(k){ds[dec(k).split("|")[0]]=1;q+=T[k][1]/div;n+=T[k][0]});var d=Object.keys(ds).length;return{r:d?q/d:0,d:d,q:q,n:n}}
@@ -123,7 +132,7 @@ var card=function(t,v,u,d){return'<div class="card"><b>'+t+'</b><div class="v">'
 document.getElementById("cards").innerHTML=card("철골 설치 (주부재)",gs.r?fnum(gs.r,1):"-","t/일</small> &nbsp;"+(gs.sa.d?fnum(gs.sa.n/gs.sa.d,1):"-")+" <small>개/일","누적 "+fnum(gs.sa.q,1)+" t · "+fnum(gs.sa.n,0)+"개 ÷ 실제 작업일 "+gs.sa.d+"일"+(ps?" · 1인 1일 "+fnum(ps,2)+" t":""))+card("데크 판개",gk.r?fnum(gk.r,0):"-","㎡/일 (구역당)",(pk?"1인 1일 "+fnum(pk,1)+" ㎡":"1인 1일 생산성: 인원 기록 부족")+" · 최근 "+gk.n+"개 구역")+card("철근 배근",rd?fnum(rq/rd,1):"-","t/일",rd?(rm?"1인 1일 "+fnum(rmq/rm,2)+" t":"1인 1일 생산성: 인원 기록 부족"):"반입 톤수 입력 필요")+card("형틀",fn?fnum(fa/fn,0):"-","㎡/회",(fl?"1인 1일 "+fnum(flq/fl,2)+" ㎡":"1인 1일 생산성: 인원 기록 부족")+" · "+fn+"회 "+fnum(fa,0)+" ㎡")+card("콘크리트 타설",pn?fnum(pq/pn,0):"-","㎥/회",(pl?"1인 1일 "+fnum(plq/pl,1)+" ㎥":"1인 1일 생산성: 인원 기록 부족")+" · "+pn+"회 "+fnum(pq,0)+" ㎥");
 /* 자료 상태 */
 var T=[],un=S.filter(function(o){return o.z==="-"});un.forEach(function(o){T.push("<b>"+o.fl+" 철골 "+o.n+"개("+fnum(o.q,0)+" t)가 구역 미지정</b> — 3D 현황의 「구획설정」에서 구역을 지정해야 구역별 예측에 들어갑니다.")});
-var L=(D.pin&&D.pin.lab)||[],ld=L.map(function(r){return r.d}).sort();T.push(L.length?"<b>투입 인원 기록은 "+fd(ld[0])+"부터 "+L.length+"건</b> — 일일작업 예정사항에 「실시」·「출력인원」·「세부공종」을 매일 적어야 1인 1일 생산성이 쌓입니다. 인원은 세부공종이 같은 행만 셉니다(철골 설치=철골설치, 데크=데크판개, 철근=철근작업, 타설=타설작업, 형틀=형틀작업). 타설은 비고에 「타설 5명, 기타 3명」처럼 나눠 적으면 타설 인원만 셉니다(안 적으면 출력인원 전체).":"<b>투입 인원 기록 없음</b> — 일일작업 예정사항의 「실시」·「출력인원」이 매일 아침 이 화면으로 넘어옵니다.");
+var L=(D.pin&&D.pin.lab)||[],ld=L.map(function(r){return r.d}).sort();T.push(L.length?"<b>투입 인원 기록은 "+fd(ld[0])+"부터 "+L.length+"건</b> — 일일작업 예정사항에 「실시」·「출력인원」·「세부공종」을 매일 적어야 1인 1일 생산성이 쌓입니다. 철골 설치 인원은 철골 출력일보의 날짜별 철골 인원("+((D.pin&&D.pin.slTo)?fd(D.pin.slTo)+"까지":"없음")+")을 3D 설치일에 맞춰 쓰고, 그 뒤 날짜는 일일작업 예정사항의 철골설치 행을 씁니다(설치가 없던 하역일 인원은 가까운 설치일 구역에 붙임). 그 밖의 인원은 세부공종이 같은 행만 셉니다( 데크=데크판개, 철근=철근작업, 타설=타설작업, 형틀=형틀작업). 타설은 비고에 「타설 5명, 기타 3명」처럼 나눠 적으면 타설 인원만 셉니다(안 적으면 출력인원 전체).":"<b>투입 인원 기록 없음</b> — 일일작업 예정사항의 「실시」·「출력인원」이 매일 아침 이 화면으로 넘어옵니다.");
 var rn=Object.keys(RB).length,rf=Object.keys(RB).filter(function(k){return RB[k]&&RB[k].q>0}).length;T.push("<b>철근 톤수 입력 "+rf+" / "+rn+"건</b> — 주요 자재 알림 화면의 「수량」 칸에 철근 톤수(숫자)를 적어 주세요. 반입 전 구역은 예정 톤수를 적으면 소요일을 예측합니다. 여러 구간분이 한꺼번에 들어와 나눌 수 없으면 그 행들의 「수량 묶음」에 같은 값을 고르고 톤수는 한 행에만 합계로 적습니다.");
 T.push("<b>형틀</b> — 물량은 3D 모델에서 자동 산출합니다. 인원은 일일작업 예정사항의 작업내용에 「형틀」 또는 「거푸집」이 적히고 구역·출력인원이 들어 있어야 잡힙니다(철근과 따로 적어 주세요).");
 T.push("예측은 「지금 속도가 이어진다」는 가정입니다. 구역마다 작업조가 하나라고 보고, 후속 공종(데크 → 철근 → 타설) 연쇄 지연은 아직 반영하지 않습니다.");
