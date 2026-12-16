@@ -186,12 +186,18 @@ async function pull(){if(pend)return;try{const r=await fetch(FB+"/j.json");if(!r
 async function setW(k,on,label){const v=on?{d:$("dt").value||today(),t:Date.now()}:null,body={};body[k]=v;if(on)W[k]=v;else delete W[k];const gp=on&&KM[k]&&KM[k].gp;let ag=0;if(gp&&!W[gp.key]){W[gp.key]=v;body[gp.key]=v;ag=1}pull.l="";colorAll();toast(label+(on?" — 용접 완료 ✔"+(ag?" (거셋플레이트도 함께 완료)":""):" — 완료 해제"));pend++;
   try{const r=await fetch(FB+"/j.json",{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw 0}catch(e){toast("저장 실패 — 네트워크를 확인하세요")}pend--}
 // ---- picking
-const ray=new THREE.Raycaster(),mp=new THREE.Vector2();
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2(),_bx=new THREE.Box3(),_a=new THREE.Vector3(),_b=new THREE.Vector3(),_c=new THREE.Vector3(),_p=new THREE.Vector3();
 function hitItem(h){const {list,tri}=h.object.userData;let lo=0,hi=list.length-1,f=h.faceIndex;while(lo<hi){const m=(lo+hi+1)>>1;if(tri[m]<=f)lo=m;else hi=m-1}return list[lo]}
 function pick(x,y){const r=rnd.domElement.getBoundingClientRect();mp.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);ray.setFromCamera(mp,cam);
-  const ms=Object.values(GRP).filter(m=>m.visible),hs=ray.intersectObjects(ms,false);if(!hs.length)return null;
+  const hs=[],R=ray.ray;Object.values(GRP).forEach(m=>{if(!m.visible)return;const {list,tri}=m.userData,P=m.geometry.attributes.position.array,I=m.geometry.index&&m.geometry.index.array;
+    // one box per item, built once: only the triangles of items the ray can reach are tested
+    let B=m.userData.bb;if(!B){B=m.userData.bb=new Float32Array(list.length*6);list.forEach((o,n)=>{let a=1e9,b=1e9,c=1e9,d=-1e9,e=-1e9,f=-1e9;for(let k=o.cS;k<o.cS+o.vN;k++){const x=P[k*3],y=P[k*3+1],z=P[k*3+2];if(x<a)a=x;if(x>d)d=x;if(y<b)b=y;if(y>e)e=y;if(z<c)c=z;if(z>f)f=z}B.set([a,b,c,d,e,f],n*6)})}
+    for(let n=0;n<list.length;n++){_bx.min.set(B[n*6],B[n*6+1],B[n*6+2]);_bx.max.set(B[n*6+3],B[n*6+4],B[n*6+5]);if(!R.intersectsBox(_bx))continue;let bd=1e9;
+      for(let t=tri[n];t<tri[n+1];t++){const i0=I?I[t*3]:t*3,i1=I?I[t*3+1]:t*3+1,i2=I?I[t*3+2]:t*3+2;_a.fromArray(P,i0*3);_b.fromArray(P,i1*3);_c.fromArray(P,i2*3);if(R.intersectTriangle(_a,_b,_c,false,_p)){const d=_p.distanceTo(R.origin);if(d<bd&&d>=cam.near)bd=d}}
+      if(bd<1e9)hs.push({distance:bd,point:R.at(bd,new THREE.Vector3()),it:list[n]})}});
+  if(!hs.length)return null;hs.sort((a,b)=>a.distance-b.distance);
   const d0=hs[0].distance;let best=null;
-  for(const h of hs){if(h.distance>d0+.06)break;const it=hitItem(h),pr=it.t==="j"?0:it.t==="g"||it.t==="p"?1:2;if(!best||pr<best.pr)best={pr,it,h}}
+  for(const h of hs){if(h.distance>d0+.06)break;const it=h.it,pr=it.t==="j"?0:it.t==="g"||it.t==="p"?1:2;if(!best||pr<best.pr)best={pr,it,h}}
   return best}
 function target(b){ // -> {key,label} or {msg}
   const it=b.it;if(it.t==="g")return {key:it.key,label:"거셋플레이트"+(it.mark?" ("+it.mark+")":"")};
@@ -235,6 +241,7 @@ async function init(){
   rnd=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:QS.has("shot")});rnd.setPixelRatio(Math.min(devicePixelRatio,2));$("cv").appendChild(rnd.domElement);
   cam=new THREE.PerspectiveCamera(40,1,.5,2000);cam.position.set(c.x-s.x*.55,c.y+s.x*.6,c.z+s.z*1.05);
   ctl=new OrbitControls(cam,rnd.domElement);ctl.target.copy(c);ctl.zoomToCursor=true;ctl.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.PAN,RIGHT:THREE.MOUSE.PAN};rnd.domElement.addEventListener("auxclick",e=>e.preventDefault());rnd.domElement.addEventListener("mousedown",e=>{e.button===1&&e.preventDefault()});ctl.update();ctl.addEventListener("change",()=>need=1);
+  {const full=Math.min(devicePixelRatio,2),low=Math.min(full,1);let rt=0,cur=full;const set=v=>{if(cur===v)return;cur=v;rnd.setPixelRatio(v);rnd.setSize(rnd.domElement.clientWidth,rnd.domElement.clientHeight,false);need=1};ctl.addEventListener("start",()=>{clearTimeout(rt);set(low)});ctl.addEventListener("end",()=>{clearTimeout(rt);rt=setTimeout(()=>set(full),260)})}
   const rs=()=>{const bh=$("bt").classList.contains("off")?0:$("bt").offsetHeight,w=innerWidth,h=Math.max(80,innerHeight-$("top").offsetHeight-bh);$("cv").style.top=$("top").offsetHeight+"px";$("cv").style.bottom=bh+"px";$("toast").style.bottom=(bh+22)+"px";$("lg").style.top=($("top").offsetHeight+10)+"px";$("ms").style.top=($("top").offsetHeight+10)+"px";rnd.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();plan();need=1};addEventListener("resize",rs);rs();
   planInit();$("msok").onclick=()=>setMany(1);$("msno").onclick=()=>setMany(0);$("msx").onclick=()=>{SEL.clear();colorAll()};$("msdel").onclick=delSel;xrbInit();setInterval(xWatch,30000);$("msb").onclick=()=>{MSON=!MSON;$("msb").classList.toggle("on",MSON)};addEventListener("keydown",e=>{if(e.key==="Escape"&&SEL.size){SEL.clear();colorAll()}});colorAll();$("load").style.display="none";$("btg").onclick=()=>{$("bt").classList.toggle("off");$("btg").classList.toggle("on",!$("bt").classList.contains("off"));rs()};$("gob").onclick=()=>{GO=!GO;$("gob").classList.toggle("on",GO);if(GO){const b=document.querySelector('#pm button[data-m="g"]');if(b&&!b.classList.contains("on"))b.click()}setFloor(FL)};let DIM=0;$("dim").onclick=()=>{DIM=!DIM;$("dim").classList.toggle("on",DIM);["C","A0","A1","A2","A3"].forEach(k=>{const m=GRP[k];if(m){m.material.transparent=DIM;m.material.opacity=DIM?.18:1;m.material.depthWrite=!DIM;m.material.needsUpdate=true}});need=1};
   (function loop(){requestAnimationFrame(loop);if(need){need=0;rnd.render(scene,cam)}})();
