@@ -26,6 +26,7 @@
 #tbl .pb{display:inline-block;width:46px;height:6px;border-radius:3px;background:#e6e8ee;overflow:hidden;vertical-align:middle;margin-right:5px}#tbl .pb u{display:block;height:100%;background:var(--ok)}
 #pl{flex:1;position:relative;min-width:0}#pl canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 #pl .cap{position:absolute;left:8px;top:6px;font-size:12px;color:var(--mu);pointer-events:none;background:rgba(255,255,255,.8);padding:1px 5px;border-radius:4px}
+#ms{position:absolute;z-index:7;left:50%;transform:translateX(-50%);top:60px;display:none;align-items:center;gap:8px;background:#1d2330;color:#fff;border-radius:22px;padding:6px 8px 6px 16px;font-size:13px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25)}#ms button{border:0;border-radius:14px;padding:5px 11px;font-size:13px;cursor:pointer}#ms .ok{background:#16a34a;color:#fff}#ms .no{background:#fff;color:#1d2330}#ms .x{background:transparent;color:#cbd0da}
 .tbtn{border:1px solid var(--ln);background:#fff;border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer;color:var(--tx)}.tbtn.on{background:var(--tx);color:#fff}
 @media(max-width:700px){#bt{flex-direction:column;height:46%}#tbl{width:auto;border-right:0;border-bottom:1px solid var(--ln);max-height:50%}}
 canvas{display:block;touch-action:none}
@@ -44,10 +45,10 @@ canvas{display:block;touch-action:none}
 <span class="chip"><i style="background:var(--gp)"></i>거셋플레이트 <b id="cg">-</b><span class="bar"><u id="bg" style="width:0"></u></span></span>
 <span class="chip"><i style="background:var(--mb)"></i>용접 접합부 <b id="cj">-</b><span class="bar"><u id="bj" style="width:0"></u></span></span>
 <label>완료일 <input type="date" id="dt"></label>
-<button class="tbtn" id="dim" title="거셋플레이트와 접합부만 또렷하게 보이도록 다른 부재를 흐리게 합니다">다른 부재 흐리게</button><button class="tbtn on" id="btg">표·평면도</button><span id="st"></span></div>
-<div id="cv"></div><div id="bt"><div id="tbl"></div><div id="pl"><canvas id="pc"></canvas><div class="cap">평면도 — 점을 클릭하면 3D가 그 위치로 이동 · 휠 확대 · 드래그 이동</div></div></div><div id="tip"></div><div id="toast"></div>
+<button class="tbtn" id="dim" title="거셋플레이트와 접합부만 또렷하게 보이도록 다른 부재를 흐리게 합니다">다른 부재 흐리게</button><button class="tbtn" id="msb" title="켜 두면 클릭만으로 여러 개를 선택합니다 (PC는 Ctrl+클릭으로도 됩니다)">다중 선택</button><button class="tbtn on" id="btg">표·평면도</button><span id="st"></span></div>
+<div id="cv"></div><div id="bt"><div id="tbl"></div><div id="pl"><canvas id="pc"></canvas><div class="cap">평면도 — 점을 클릭하면 3D가 그 위치로 이동 · 휠 확대 · 드래그 이동</div></div></div><div id="ms"><span id="msn"></span><button class="ok" id="msok">용접 완료 체크</button><button class="no" id="msno">완료 해제</button><button class="x" id="msx">선택 취소</button></div><div id="tip"></div><div id="toast"></div>
 <div id="lg"><div><i style="background:#f59e0b"></i>거셋플레이트 — 용접 전</div><div><i style="background:#4f7fe0"></i>용접 접합 부재 — 용접 전</div><div><i style="background:#eab308"></i>용접 접합 부재 — 일부 완료</div><div><i style="background:#16a34a"></i>용접 완료</div><div><i style="background:#ef4444;border-radius:50%"></i>접합부 표시(용접 전)</div>
-<div class="h">더블클릭(모바일은 두 번 탭): 용접 완료 체크 / 다시 하면 해제<br>드래그 회전 · 휠 확대 · 휠 버튼(또는 오른쪽) 드래그 이동</div></div>
+<div class="h">더블클릭(모바일은 두 번 탭): 용접 완료 체크 / 다시 하면 해제<br>Ctrl+클릭: 여러 개 선택 후 한 번에 체크<br>드래그 회전 · 휠 확대 · 휠 버튼(또는 오른쪽) 드래그 이동</div></div>
 <div id="load">3D 모델을 불러오는 중…</div>
 <script type="importmap">{"imports":{"three":"./weld/three.module.min.js"}}</script>
 <script type="module">
@@ -58,7 +59,7 @@ const $=id=>document.getElementById(id),QS=new URLSearchParams(location.search);
 const today=()=>{const d=new Date(Date.now()+9*36e5);return d.toISOString().slice(0,10)};
 $("dt").value=today();
 const key=s=>s.replace(/[.$#\[\]\/]/g,"!");
-const COLR={col:[.45,.47,.52],etc:[.82,.84,.87],mem0:[.78,.8,.84],todo:[.31,.5,.88],part:[.92,.7,.03],done:[.09,.64,.29],gp:[.96,.62,.04],jn:[.94,.27,.27]};
+const COLR={col:[.45,.47,.52],etc:[.82,.84,.87],mem0:[.78,.8,.84],todo:[.31,.5,.88],part:[.92,.7,.03],done:[.09,.64,.29],gp:[.96,.62,.04],jn:[.94,.27,.27],sel:[.55,.1,.85]};
 let META,W={},FL=-1,OB=[],GP=[],JN=[],GRP={},scene,cam,ctl,rnd,need=1;
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",1800)}
 async function gunzip(buf){const s=new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip")));return s.arrayBuffer()}
@@ -81,7 +82,7 @@ function mkJoints(list){
 function paint(o,c){const a=o.mesh.geometry.attributes.color,x=a.array;for(let k=o.cS;k<o.cS+o.vN;k++){x[k*3]=c[0];x[k*3+1]=c[1];x[k*3+2]=c[2]}a.needsUpdate=true}
 function colorAll(){
   OB.forEach(o=>{let c=o.k===0?COLR.col:o.k===2?COLR.etc:COLR.mem0;if(o.j.length){const d=o.j.filter(j=>W[j.key]).length;c=d===0?COLR.todo:d===o.j.length?COLR.done:COLR.part}paint(o,c)});
-  GP.forEach(g=>paint(g,W[g.key]?COLR.done:COLR.gp));JN.forEach(j=>paint(j,W[j.key]?COLR.done:COLR.jn));stats();table();plan();need=1}
+  GP.forEach(g=>paint(g,SEL.has(g.key)?COLR.sel:W[g.key]?COLR.done:COLR.gp));JN.forEach(j=>paint(j,SEL.has(j.key)?COLR.sel:W[j.key]?COLR.done:COLR.jn));msBar();stats();table();plan();need=1}
 function stats(){const f=x=>FL<0||x.fl===FL,g=GP.filter(f),j=JN.filter(f),gd=g.filter(x=>W[x.key]).length,jd=j.filter(x=>W[x.key]).length;
   $("cg").textContent=gd+" / "+g.length;$("cj").textContent=jd+" / "+j.length;$("bg").style.width=(g.length?gd/g.length*100:0)+"%";$("bj").style.width=(j.length?jd/j.length*100:0)+"%"}
 function setFloor(f){FL=f;[0,1].forEach(n=>["A","G","J"].forEach(t=>{if(GRP[t+n])GRP[t+n].visible=f<0||f===n}));document.querySelectorAll("#fl button").forEach(b=>b.classList.toggle("on",+b.dataset.f===f));stats();plan();need=1}
@@ -117,7 +118,11 @@ function planInit(){const c=$("pc");let dg=null;
   c.addEventListener("pointerup",e=>{if(dg&&dg.mv<=4){const r=c.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let b=null,bd=14*14;GP.concat(JN).forEach(q=>{if(FL>=0&&q.fl!==FL)return;const d=(q.x*PV.s+PV.ox-mx)**2+(q.z*PV.s+PV.oy-my)**2;if(d<bd){bd=d;b=q}});
     if(b)focus3d(b);else{const x=(mx-PV.ox)/PV.s,z=(my-PV.oy)/PV.s;focus3d({x,y:ctl.target.y,z})}}dg=null})}
 // ---- data sync
-let pend=0;
+let pend=0;const SEL=new Set();let MSON=0;
+function msBar(){const e=$("ms");if(!e)return;e.style.display=SEL.size?"flex":"none";if(SEL.size){let g=0,j=0;SEL.forEach(k=>k[0]==="g"?g++:j++);$("msn").textContent="선택 "+SEL.size+"개"+(g&&j?" (거셋 "+g+" · 접합부 "+j+")":g?" (거셋플레이트)":" (용접 접합부)")}}
+function selTog(x,y){const b=pick(x,y);if(!b)return;const t=target(b);if(t.msg){toast(t.msg);return}SEL.has(t.key)?SEL.delete(t.key):SEL.add(t.key);colorAll()}
+async function setMany(on){const ks=[...SEL];if(!ks.length)return;const d=$("dt").value||today(),body={};ks.forEach(k=>{if(on){if(!W[k]){W[k]={d,t:Date.now()};body[k]=W[k]}}else if(W[k]){delete W[k];body[k]=null}});const n=Object.keys(body).length;SEL.clear();pull.l="";colorAll();toast(n?(n+"개 "+(on?"용접 완료 ✔":"완료 해제")):(on?"이미 모두 완료 상태입니다":"완료된 항목이 없습니다"));if(!n)return;pend++;
+  try{const r=await fetch(FB+"/j.json",{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw 0}catch(e){toast("저장 실패 — 네트워크를 확인하세요")}pend--}
 async function pull(){if(pend)return;try{const r=await fetch(FB+"/j.json");if(!r.ok)throw 0;const d=await r.json()||{};if(pend)return;const a=JSON.stringify(d);if(a!==pull.l){pull.l=a;W=d;colorAll()}$("st").textContent=""}catch(e){$("st").textContent="⚠ 서버 연결 안 됨"}}
 async function setW(k,on,label){const v=on?{d:$("dt").value||today(),t:Date.now()}:null;if(on)W[k]=v;else delete W[k];pull.l="";colorAll();toast(label+(on?" — 용접 완료 ✔":" — 완료 해제"));pend++;
   try{const r=await fetch(FB+"/j/"+encodeURIComponent(k)+".json",{method:"PUT",body:JSON.stringify(v)});if(!r.ok)throw 0}catch(e){toast("저장 실패 — 네트워크를 확인하세요")}pend--}
@@ -158,13 +163,14 @@ async function init(){
   rnd=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:QS.has("shot")});rnd.setPixelRatio(Math.min(devicePixelRatio,2));$("cv").appendChild(rnd.domElement);
   cam=new THREE.PerspectiveCamera(40,1,.5,2000);cam.position.set(c.x-s.x*.55,c.y+s.x*.6,c.z+s.z*1.05);
   ctl=new OrbitControls(cam,rnd.domElement);ctl.target.copy(c);ctl.zoomToCursor=true;ctl.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.PAN,RIGHT:THREE.MOUSE.PAN};rnd.domElement.addEventListener("auxclick",e=>e.preventDefault());rnd.domElement.addEventListener("mousedown",e=>{e.button===1&&e.preventDefault()});ctl.update();ctl.addEventListener("change",()=>need=1);
-  const rs=()=>{const bh=$("bt").classList.contains("off")?0:$("bt").offsetHeight,w=innerWidth,h=Math.max(80,innerHeight-$("top").offsetHeight-bh);$("cv").style.top=$("top").offsetHeight+"px";$("cv").style.bottom=bh+"px";$("toast").style.bottom=(bh+22)+"px";$("lg").style.top=($("top").offsetHeight+10)+"px";rnd.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();plan();need=1};addEventListener("resize",rs);rs();
-  planInit();colorAll();$("load").style.display="none";$("btg").onclick=()=>{$("bt").classList.toggle("off");$("btg").classList.toggle("on",!$("bt").classList.contains("off"));rs()};let DIM=0;$("dim").onclick=()=>{DIM=!DIM;$("dim").classList.toggle("on",DIM);["C","A0","A1"].forEach(k=>{const m=GRP[k];if(m){m.material.transparent=DIM;m.material.opacity=DIM?.18:1;m.material.depthWrite=!DIM;m.material.needsUpdate=true}});need=1};
+  const rs=()=>{const bh=$("bt").classList.contains("off")?0:$("bt").offsetHeight,w=innerWidth,h=Math.max(80,innerHeight-$("top").offsetHeight-bh);$("cv").style.top=$("top").offsetHeight+"px";$("cv").style.bottom=bh+"px";$("toast").style.bottom=(bh+22)+"px";$("lg").style.top=($("top").offsetHeight+10)+"px";$("ms").style.top=($("top").offsetHeight+10)+"px";rnd.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();plan();need=1};addEventListener("resize",rs);rs();
+  planInit();$("msok").onclick=()=>setMany(1);$("msno").onclick=()=>setMany(0);$("msx").onclick=()=>{SEL.clear();colorAll()};$("msb").onclick=()=>{MSON=!MSON;$("msb").classList.toggle("on",MSON)};addEventListener("keydown",e=>{if(e.key==="Escape"&&SEL.size){SEL.clear();colorAll()}});colorAll();$("load").style.display="none";$("btg").onclick=()=>{$("bt").classList.toggle("off");$("btg").classList.toggle("on",!$("bt").classList.contains("off"));rs()};let DIM=0;$("dim").onclick=()=>{DIM=!DIM;$("dim").classList.toggle("on",DIM);["C","A0","A1"].forEach(k=>{const m=GRP[k];if(m){m.material.transparent=DIM;m.material.opacity=DIM?.18:1;m.material.depthWrite=!DIM;m.material.needsUpdate=true}});need=1};
   (function loop(){requestAnimationFrame(loop);if(need){need=0;rnd.render(scene,cam)}})();
   // double click / double tap
   let dn=null,last=null,ht=0;const el=rnd.domElement;
   el.addEventListener("pointerdown",e=>{dn={x:e.clientX,y:e.clientY,t:performance.now()};$("tip").style.display="none"});
   el.addEventListener("pointerup",e=>{if(!dn)return;const mv=Math.hypot(e.clientX-dn.x,e.clientY-dn.y),now=performance.now();if(mv>6||now-dn.t>400){last=null;dn=null;return}
+    if(e.button===0&&(e.ctrlKey||e.metaKey||MSON)){last=null;dn=null;selTog(e.clientX,e.clientY);return}
     if(last&&now-last.t<420&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<24){last=null;dbl(e.clientX,e.clientY)}else last={x:e.clientX,y:e.clientY,t:now};dn=null});
   el.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse"||e.buttons)return;clearTimeout(ht);const x=e.clientX,y=e.clientY;ht=setTimeout(()=>tip(x,y),140)});
   el.addEventListener("pointerleave",()=>{clearTimeout(ht);$("tip").style.display="none"});
