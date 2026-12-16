@@ -108,7 +108,7 @@ function planDraw(g,P,G,big){const X=x=>x*P.s+P.ox,Y=z=>z*P.s+P.oy,f=x=>FL<0||x.
   (META.grid||[]).forEach(q=>{g.beginPath();g.moveTo(X(q[1]),Y(q[2]));g.lineTo(X(q[3]),Y(q[4]));g.stroke();g.fillText(q[0],X(q[1])+(q[1]===q[3]?0:-12),Y(q[2])+(q[1]===q[3]?-8:0))});
   g.lineCap="butt";OB.forEach(o=>{if(o.k!==1||!o.pl||!f(o))return;const d=o.j.filter(j=>W[j.key]).length;g.strokeStyle=PM==="g"||!o.j.length?"#c9cdd6":d===0?"#a9c0ee":d===o.j.length?"#7fd3a0":"#e8d068";g.lineWidth=Math.max(1,Math.min(o.pl[4],.6)*P.s);g.beginPath();g.moveTo(X(o.pl[0]),Y(o.pl[1]));g.lineTo(X(o.pl[2]),Y(o.pl[3]));g.stroke()});
   // columns: a diamond split in four (up/right/down/left = the side the joint or gusset is on)
-  const R=1.21*Math.max(6,Math.min(1.15*P.s,big?26:20)),CL=L=>{if(!L.length)return null;const d=L.filter(q=>W[q.key]).length;return d===0?"#ef4444":d===L.length?"#16c23a":"#f2c200"};
+  const R=1.331*Math.max(6,Math.min(1.15*P.s,big?26:20)),CL=L=>{if(!L.length)return null;const d=L.filter(q=>W[q.key]).length;return d===0?"#ef4444":d===L.length?"#16c23a":"#f2c200"};
   G.cols.forEach(c=>{const x=X(c.x),y=Y(c.z),T=[[0,-R],[R,0],[0,R],[-R,0]];
     g.fillStyle="#3d424d";g.beginPath();g.moveTo(x,y-R);g.lineTo(x+R,y);g.lineTo(x,y+R);g.lineTo(x-R,y);g.closePath();g.fill();
     for(let i=0;i<4;i++){const col=CL(c.q[i]);if(!col)continue;const a=T[i],p=T[(i+3)%4],n=T[(i+1)%4];const kite=(k,cl)=>{g.fillStyle=cl;g.beginPath();g.moveTo(x,y);g.lineTo(x+(a[0]+p[0])/2*k,y+(a[1]+p[1])/2*k);g.lineTo(x+a[0]*k,y+a[1]*k);g.lineTo(x+(a[0]+n[0])/2*k,y+(a[1]+n[1])/2*k);g.closePath();g.fill()};const lo=c.q[i].filter(q=>q.fl===0),hi=c.q[i].filter(q=>q.fl!==0);if(PM==="g"&&lo.length&&hi.length){kite(1,CL(hi));kite(.62,"#fff");kite(.56,CL(lo))}else kite(1,col)}
@@ -116,7 +116,7 @@ function planDraw(g,P,G,big){const X=x=>x*P.s+P.ox,Y=z=>z*P.s+P.oy,f=x=>FL<0||x.
     const cc=CL(c.ctr);if(cc){g.fillStyle=cc;g.strokeStyle="#fff";g.beginPath();g.arc(x,y,R*.36,0,6.3);g.fill();g.stroke()}
     if(R>=15||big){g.fillStyle="#1d2330";g.font="bold 10px sans-serif";g.textAlign="center";g.textBaseline="top";g.fillText(c.mark,x,y+R+2)}});
   // joints that are not at a column (beam to beam): dots
-  const rj=Math.max(2.2,Math.min(.2*P.s,6));G.free.forEach(q=>{g.fillStyle=W[q.key]?"#16c23a":"#ef4444";g.beginPath();g.arc(X(q.x),Y(q.z),rj,0,6.3);g.fill();g.strokeStyle="#fff";g.lineWidth=.7;g.stroke()})}
+  const rj=Math.max(4,Math.min(.36*P.s,big?13:10));G.free.forEach(q=>{g.fillStyle=W[q.key]?"#16c23a":"#ef4444";g.beginPath();g.arc(X(q.x),Y(q.z),rj,0,6.3);g.fill();g.strokeStyle="#fff";g.lineWidth=1.2;g.stroke()})}
 let PM="j";
 function colGroups(){const f=x=>FL<0||x.fl===FL,C=new Map(),cols=[],free=[];const P={};OB.forEach(o=>{if(o.k===0&&o.pl){const x=(o.pl[0]+o.pl[2])/2,z=(o.pl[1]+o.pl[3])/2;let c=cols.find(q=>Math.abs(q.x-x)<.6&&Math.abs(q.z-z)<.6);if(!c){c={o,mark:o.mark,x,z,q:[[],[],[],[]],ctr:[]};cols.push(c)}else if(o.fl===1&&c.o.fl!==1){c.mark=o.mark;c.o=o}C.set(o,c)}});
   const put=(c,q)=>{const dx=q.x-c.x,dz=q.z-c.z;if(Math.hypot(dx,dz)<.12)c.ctr.push(q);else c.q[Math.abs(dx)>Math.abs(dz)?(dx>0?1:3):(dz>0?2:0)].push(q)};
