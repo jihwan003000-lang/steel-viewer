@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>주간공정회의 회의록</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#eef0f4;color:#111;font:13px/1.45 "Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+#bar{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#fff;border-bottom:1px solid #d5d9e0}
+.bt{font:inherit;height:32px;padding:0 11px;border:1px solid #c5c9d0;border-radius:6px;background:#fff;cursor:pointer;color:#111}.bt:hover{background:#f1f3f6}.bt.pri{background:#1f7a45;border-color:#1f7a45;color:#fff;font-weight:600}
+select.bt{min-width:230px}.sp{flex:1}#sync{font-size:12px;color:#666}
+#wrap{padding:14px;overflow:auto}#sheet{width:860px;margin:0 auto;background:#fff;border:1.5px solid #000;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+#ttl{margin:10px 60px;border:1px solid #000;border-radius:9px;box-shadow:3px 3px 0 #808080;text-align:center;font-size:24px;font-weight:700;letter-spacing:18px;padding:7px 0 7px 18px}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+.hd td{border-top:1px dotted #555;height:30px;padding:0}.hd tr:first-child td{border-top:1px solid #000}.hd td.l{width:132px;text-align:center;font-weight:700;border-right:1px dotted #555}
+.hd{border-bottom:1px solid #000}
+input.f,textarea.f{width:100%;border:0;outline:0;background:transparent;font:inherit;padding:4px 8px;color:#111}input.f:focus,textarea.f:focus{background:#fff8d6}
+.gap{height:8px;border-bottom:1px solid #000}
+.pt td{border:1px dotted #555;height:29px;padding:0;text-align:center}.pt td.l{width:132px;font-weight:700;border-left:0}.pt th{border:1px dotted #555;height:31px;font-weight:700;background:#fff}.pt tr>*:last-child{border-right:0}.pt input.f{text-align:center}.pt{border-bottom:1px solid #000}
+.sj{border-top:1px solid #000;border-bottom:1px solid #000}.sj td{height:32px;padding:0}.sj td.l{width:132px;text-align:center;font-weight:700;border-right:1px dotted #555}.sj td.v{padding:0 8px;font-weight:700}
+#body{display:flex;min-height:560px}#body>div{flex:1;padding:8px 10px 18px;min-width:0}#body>div+div{border-left:1px solid #000}
+.cl{display:inline-block;border:1px solid #000;padding:3px 22px;font-weight:700;margin:2px 0 10px}
+.sec{margin-bottom:14px}.sec h3{margin:0 0 3px;font-size:13px;display:flex;align-items:center;gap:6px}.sec h3 b{background:#ff0;padding:2px 60px 2px 6px}
+.sec h4{margin:4px 0 0 6px;font-size:13px;display:flex;align-items:center;gap:6px}
+.au{font-size:11px;font-weight:400;color:#2a6fd6;border:1px solid #b9cdf0;border-radius:10px;padding:0 7px;background:#f2f6fd;cursor:default}.ed{font-size:11px;font-weight:400;color:#8a5a00;border:1px solid #e5c98a;border-radius:10px;padding:0 7px;background:#fff7e0;cursor:pointer}
+textarea.f{resize:none;overflow:hidden;line-height:1.75;padding:0 6px 0 14px;display:block;min-height:24px}
+.hint{color:#667;font-size:12px;max-width:860px;margin:0 auto 10px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:50;font-size:13px}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:60}#ov>div{background:#fff;border-radius:10px;padding:18px 20px;max-width:420px;line-height:1.6}
+@media print{#bar,.hint,.au,.ed{display:none!important}body,html{background:#fff}#wrap{padding:0}#sheet{box-shadow:none}}
+</style></head><body>
+<div id="bar">
+<button class="bt" id="bprev" title="이전 주">◀</button><select class="bt" id="wsel"></select><button class="bt" id="bnext" title="다음 주">▶</button>
+<button class="bt" id="btoday">이번 주</button>
+<button class="bt" id="bsync" title="직접 고친 금주·차주 계획을 지우고 주간공정표 「계획」 내용으로 다시 채웁니다">공정표 내용으로 다시 채우기</button>
+<span class="sp"></span><span id="sync"></span>
+<button class="bt pri" id="bx">엑셀 내보내기</button>
+</div>
+<div id="wrap">
+<div class="hint">공종별 금주·차주 계획은 주간공정표 「계획」에서 자동으로 들어옵니다(<span class="au">자동</span>). 칸을 직접 고치면 그 칸은 <span class="ed">직접 입력 ↺</span>으로 바뀌어 고친 내용이 유지되고, 표시를 누르면 다시 공정표 내용으로 돌아갑니다. 입력한 내용은 주차별로 자동 저장됩니다.</div>
+<div id="sheet">
+<div id="ttl">회의록</div>
+<table class="hd"><tbody id="hd"></tbody></table>
+<div class="gap"></div>
+<table class="pt"><tbody id="pt"></tbody></table>
+<div style="height:7px"></div>
+<table class="sj"><tr><td class="l">주&emsp;&emsp;제</td><td class="v" id="subj"></td></tr></table>
+<div id="body"><div id="colL"><span class="cl">회의내용</span></div><div id="colR"></div></div>
+</div></div>
+<div id="toast"></div><div id="ov"><div id="ovb"></div></div>
+<script src="exceljs.min.js" defer></script>
+<script>
+"use strict";
+var FB="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status",$=function(i){return document.getElementById(i)};
+var DOW=["일","월","화","수","목","금","토"];
+function pd(s){return new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))}
+function fd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function addD(s,n){var d=pd(s);d.setDate(d.getDate()+n);return fd(d)}
+function sunOf(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-x.getDay());return fd(x)}
+function wlab(s){var d=pd(s);d.setDate(d.getDate()+4);return{y:d.getFullYear(),m:d.getMonth()+1,n:Math.floor((d.getDate()-1)/7)+1}}
+function md(s){return(+s.slice(5,7))+"/"+(+s.slice(8))}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(t,ms){var e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display="none"},ms||2200)}
+/* ---- form definition (same as the paper form) ---- */
+var HF=[["team","주 관 팀"," IPARK 현대산업개발"],["date","회의일시",""],["place","회의장소","현대산업개발 현장 사무실"],["writer","작 성 자",""],["dist","배 포 처",""]];
+var PDEF=[[" IPARK 현.산 ","㈜ 영신디엔씨"],[" IPARK 현.산 ","㈜대현엔지니어링"],[" IPARK 현.산 ","인건토건"],[" IPARK 현.산 ","신신이앤씨"],[" IPARK 현.산 ","대하산업개발"],[" IPARK 현.산 ","HDC랩스"]];
+var SEC=[{id:"civil",t:"토목공사",col:"L",pl:1},{id:"steel",t:"철골공사",col:"L",pl:1},{id:"deck",t:"데크플레이트 공사",col:"L",pl:1},
+ {id:"rc",t:"철근콘크리트 공사",col:"R",pl:1},{id:"mep",t:"전기, 설비",col:"R",pl:1},{id:"req",t:"협조요청사항",col:"R"},{id:"etc",t:"기타일정 및 공지사항",col:"R"}];
+/* ---- state ---- */
+var WID=sunOf(new Date),CFG=null,EV={},DATA={},DEF={},KEYS={},loaded=false,dirty=false,saving=false,stimer=0,lastTxt="";
+function secOfRow(r){if(!r)return null;if(r.a==="Milestone")return"etc";if(r.k!=="계획")return null;var d=String(r.d||"").replace(/\s+/g,"");
+ if(r.a==="토목공사")return"civil";if(/철골/.test(d))return"steel";if(/데크/.test(d))return"deck";if(/철근|콘크리트|골조/.test(d))return"rc";if(/전기|설비/.test(d))return"mep";return r.a==="건축공사"?"etc":null}
+/* plan lines of one week, per section, from the weekly schedule */
+function autoLines(wid){var out={},s0=wid,e0=addD(wid,6),mon=addD(wid,1),sat=e0;SEC.forEach(function(s){out[s.id]=[]});if(!CFG||!CFG.w)return out;
+ var R={},ord={};CFG.w.forEach(function(r,i){R[r.id]=r;ord[r.id]=i});var L=[];
+ for(var id in EV){var e=EV[id];if(!e||!e.w||!e.t)continue;var r=R[e.w],sec=secOfRow(r);if(!sec)continue;var ee=e.e||e.s;if(ee<s0||e.s>e0)continue;L.push({sec:sec,o:ord[e.w],s:e.s,e:ee,l:e.lw|0,t:String(e.t).replace(/\s*\n\s*/g," ").trim(),ms:r.a==="Milestone"})}
+ L.sort(function(x,y){return x.o-y.o||(x.s<y.s?-1:x.s>y.s?1:0)||x.l-y.l});
+ L.forEach(function(q){var a=q.s<mon?mon:q.s,b=q.e>sat?sat:q.e,t=q.t,has=/\d{1,2}\s*\/\s*\d{1,2}/.test(t),dt="";if(a>b){a=q.s<s0?s0:q.s;b=a}
+  if(!has){if(a===b)dt=" ("+md(a)+" "+DOW[pd(a).getDay()]+")";else if(q.ms||!(a<=mon&&b>=sat))dt=" ("+md(a)+" "+DOW[pd(a).getDay()]+" ~ "+md(b)+" "+DOW[pd(b).getDay()]+")"}
+  var line=t+dt;if(out[q.sec].indexOf(line)<0)out[q.sec].push(line)});return out}
+function cur(){return DATA[WID]||(DATA[WID]={})}
+function hv(k){var d=cur(),h=d.h||{};if(h[k]!=null)return h[k];if(k==="date"){var t=addD(WID,4);return t.slice(0,4)+". "+t.slice(5,7)+". "+t.slice(8)}if(DEF.h&&DEF.h[k]!=null)return DEF.h[k];for(var i=0;i<HF.length;i++)if(HF[i][0]===k)return HF[i][2];return""}
+function pv(i,j){var d=cur(),p=d.p;if(p&&p[i]&&p[i][j]!=null)return p[i][j];if(DEF.p&&DEF.p[i]&&DEF.p[i][j]!=null&&(j===0||j===2))return DEF.p[i][j];return j===0?PDEF[i][0]:j===2?PDEF[i][1]:""}
+function subj(){var l=wlab(WID);return l.m+"월 "+l.n+"주차 주간공정회의"}
+/* text of one block: stored (edited) text wins, else automatic lines */
+function blk(sec,part){var d=cur(),s=d.s&&d.s[sec.id],v=s&&s[part];if(v!=null)return{t:v,ed:1};if(sec.id==="etc"){var E=autoLines(WID).etc.concat(autoLines(addD(WID,7)).etc);return{t:E.filter(function(x,i){return E.indexOf(x)===i}).join("\n"),ed:0}}if(!sec.pl)return{t:"",ed:0};var A=autoLines(part==="a"?WID:addD(WID,7))[sec.id]||[];return{t:A.join("\n"),ed:0}}
+/* ---- render ---- */
+function fit(t){t.style.height="auto";t.style.height=Math.max(24,t.scrollHeight)+"px"}
+function render(){var l=wlab(WID),h="",i;
+ HF.forEach(function(f){h+="<tr><td class='l'>"+f[1]+"</td><td><input class='f' data-h='"+f[0]+"' value='"+esc(hv(f[0]))+"'></td></tr>"});$("hd").innerHTML=h;
+ h="<tr><td class='l' rowspan='7'>회의참석자</td><th>업체명</th><th>이&emsp;름</th><th style='width:90px'>서 명</th><th>업체명</th><th>이&emsp;름</th><th style='width:90px'>서 명</th></tr>";
+ for(i=0;i<6;i++)h+="<tr><td><input class='f' data-p='"+i+",0' value='"+esc(pv(i,0))+"'></td><td><input class='f' data-p='"+i+",1' value='"+esc(pv(i,1))+"'></td><td></td><td><input class='f' data-p='"+i+",2' value='"+esc(pv(i,2))+"'></td><td><input class='f' data-p='"+i+",3' value='"+esc(pv(i,3))+"'></td><td></td></tr>";
+ $("pt").innerHTML=h;$("subj").textContent=subj();
+ var cols={L:"<span class='cl'>회의내용</span>",R:"<div style='height:37px'></div>"};
+ SEC.forEach(function(s){var x="<div class='sec'><h3><b>■ "+s.t+"</b></h3>";
+  (s.pl?[["a","◆ 금주계획"],["b","◆ 차주계획"]]:[["a",""]]).forEach(function(p){var b=blk(s,p[0]);
+   if(p[1])x+="<h4>"+p[1]+(b.ed?"<span class='ed' data-rs='"+s.id+","+p[0]+"' title='누르면 주간공정표 내용으로 되돌립니다'>직접 입력 ↺</span>":(s.id==="mep"?"":"<span class='au' title='주간공정표 「계획」에서 자동으로 들어온 내용입니다'>자동</span>"))+"</h4>";
+   x+="<textarea class='f' rows='1' data-s='"+s.id+","+p[0]+"' placeholder='"+(s.pl?"":"내용을 입력하세요 (한 줄에 한 건)")+"'>"+esc(b.t)+"</textarea>"});
+  cols[s.col]+=x+"</div>"});
+ $("colL").innerHTML=cols.L;$("colR").innerHTML=cols.R;document.querySelectorAll("textarea.f").forEach(fit);
+ $("wsel").value=WID;if($("wsel").value!==WID)weeks()}
+function weeks(){var s=$("wsel"),h="",t0=sunOf(new Date),a=addD(t0,-7*60),b=addD(t0,7*8),w;if(WID<a)a=WID;if(WID>b)b=WID;
+ for(w=b;w>=a;w=addD(w,-7)){var l=wlab(w);h+="<option value='"+w+"'>"+(KEYS[w]?"● ":"")+l.y+"년 "+l.m+"월 "+l.n+"주차 ("+md(w)+"~"+md(addD(w,6))+")"+(w===t0?" · 이번 주":"")+"</option>"}s.innerHTML=h;s.value=WID}
+/* ---- editing & saving ---- */
+function setDef(){/* header texts and company names carry over to weeks that have nothing yet */
+ var d=cur();DEF={h:{team:hv("team"),place:hv("place"),writer:hv("writer"),dist:hv("dist")},p:[0,1,2,3,4,5].map(function(i){return[pv(i,0),"",pv(i,2),""]})}}
+function touch(){dirty=true;KEYS[WID]=1;badge();clearTimeout(stimer);stimer=setTimeout(save,900)}
+function save(){if(!dirty||saving||!loaded)return;saving=true;dirty=false;var w=WID,body=JSON.stringify(cur());setDef();
+ Promise.all([fetch(FB+"/meet/w/"+w+".json",{method:"PUT",body:body}),fetch(FB+"/meet/def.json",{method:"PUT",body:JSON.stringify(DEF)})]).then(function(r){if(!r[0].ok)throw 0;saving=false;lastTxt=w===WID?body:lastTxt;badge();if(dirty)save()}).catch(function(){saving=false;dirty=true;badge("err");setTimeout(save,5000)})}
+function badge(st){var e=$("sync");if(st==="err"){e.textContent="● 저장 실패 · 다시 시도 중";e.style.color="#c0392b"}else if(dirty||saving){e.textContent="● 저장 중…";e.style.color="#666"}else{e.textContent="● 저장됨 · 실시간 공유";e.style.color="#1f7a45"}}
+document.addEventListener("input",function(ev){var t=ev.target,d=cur();
+ if(t.dataset.h){(d.h||(d.h={}))[t.dataset.h]=t.value;touch()}
+ else if(t.dataset.p){var q=t.dataset.p.split(","),i=+q[0],j=+q[1];if(!d.p)d.p=[0,1,2,3,4,5].map(function(k){return[pv(k,0),pv(k,1),pv(k,2),pv(k,3)]});d.p[i][j]=t.value;touch()}
+ else if(t.dataset.s){var k=t.dataset.s.split(","),S=d.s||(d.s={}),o=S[k[0]]||(S[k[0]]={});o[k[1]]=t.value;fit(t);touch();var h4=t.previousElementSibling,sp=h4&&h4.querySelector(".au");if(sp){sp.className="ed";sp.textContent="직접 입력 ↺";sp.dataset.rs=t.dataset.s;sp.title="누르면 주간공정표 내용으로 되돌립니다"}}});
+document.addEventListener("click",function(ev){var t=ev.target.closest("[data-rs]");if(!t)return;var k=t.dataset.rs.split(","),d=cur();if(d.s&&d.s[k[0]]){delete d.s[k[0]][k[1]];if(!Object.keys(d.s[k[0]]).length)delete d.s[k[0]]}touch();render();toast("주간공정표 내용으로 되돌렸습니다")});
+$("bsync").onclick=function(){var d=cur(),n=0;SEC.forEach(function(s){if(s.pl&&s.id!=="mep"&&d.s&&d.s[s.id]){n++;delete d.s[s.id]}});if(!n){toast("직접 고친 칸이 없습니다 — 이미 공정표 내용 그대로입니다");return}touch();render();toast("주간공정표 「계획」 내용으로 다시 채웠습니다")};
+function go(w){if(dirty)save();WID=w;try{localStorage.setItem("meetW",w)}catch(e){}lastTxt="";render();pullW()}
+$("bprev").onclick=function(){go(addD(WID,-7))};$("bnext").onclick=function(){go(addD(WID,7))};$("btoday").onclick=function(){go(sunOf(new Date))};$("wsel").onchange=function(){go(this.value)};
+/* ---- loading ---- */
+function editing(){var a=document.activeElement;return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&a.classList.contains("f")}
+function pullW(){var w=WID;return fetch(FB+"/meet/w/"+w+".json").then(function(r){return r.text()}).then(function(t){if(w!==WID||dirty||saving)return;if(t===lastTxt)return;lastTxt=t;var v=JSON.parse(t);DATA[w]=v&&typeof v==="object"?v:{};if(v)KEYS[w]=1;if(!editing())render()}).catch(function(){})}
+function pullS(){return Promise.all([fetch(FB+"/sched/cfg.json").then(function(r){return r.json()}),fetch(FB+"/sched/e.json").then(function(r){return r.json()})]).then(function(a){var c=a[0];if(typeof c==="string")c=JSON.parse(c);var e=a[1]||{},k=JSON.stringify(c)+JSON.stringify(e);if(k===pullS.k)return;pullS.k=k;CFG=c;EV={};for(var id in e)EV[id]=typeof e[id]==="string"?JSON.parse(e[id]):e[id];if(!editing())render()}).catch(function(){})}
+function init(){try{var w=localStorage.getItem("meetW");if(w&&/^\d{4}-\d\d-\d\d$/.test(w)&&pd(w).getDay()===0)WID=w}catch(e){}
+ var hx=/#x=(\d{4}-\d\d-\d\d)/.exec(location.hash);if(hx)WID=hx[1];weeks();render();$("sync").textContent="● 불러오는 중…";
+ Promise.all([fetch(FB+"/meet/w.json?shallow=true").then(function(r){return r.json()}).then(function(k){KEYS=k||{}}).catch(function(){}),fetch(FB+"/meet/def.json").then(function(r){return r.json()}).then(function(d){DEF=d||{}}).catch(function(){}),pullS(),pullW()]).then(function(){loaded=true;weeks();render();badge();if(hx)setTimeout(xls,300)});
+ setInterval(function(){if(document.hidden)return;pullW();},15000);setInterval(function(){document.hidden||pullS()},60000)}
+/* ---- Excel export: same layout as the paper form ---- */
+function embedded(){try{return window.top!==window}catch(e){return true}}
+function xls(){if(!window.ExcelJS){toast("엑셀 도구를 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요");return}
+ var l=wlab(WID),wb=new ExcelJS.Workbook,ws=wb.addWorksheet(l.m+"월"+l.n+"주차",{views:[{showGridLines:false}],pageSetup:{paperSize:9,orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,margins:{left:.71,right:.71,top:.75,bottom:.75,header:.3,footer:.3}}});
+ [8.9,15.3,13.4,8.9,7.1,8.9,13.4,8.9,7.1,8.9].forEach(function(w,i){ws.getColumn(i+1).width=w});
+ var FN="Rix헤드 B",F=function(sz,b){return{name:FN,size:sz,bold:!!b}},C=function(r,c){return ws.getCell(r,c)},st=function(k){return k==="t"?{style:"thin"}:k==="h"?{style:"hair"}:k==="d"?{style:"dotted"}:undefined};
+ function bd(r,c,o){var cell=C(r,c),b=Object.assign({},cell.border||{});["top","left","bottom","right"].forEach(function(k){if(o[k])b[k]=st(o[k])});cell.border=b}
+ function put(r,c,v,sz,al,bold){var cell=C(r,c);cell.value=v;cell.font=F(sz||11,bold);cell.alignment={horizontal:al||"left",vertical:"middle"};return cell}
+ var HR=[21.6,53.25,23.1,23.1,23.1,23.1,23.1,6.75,25.5,23.1,23.1,23.1,23.1,23.1,23.1,6,25.5,5.25,20.1,4.5,6.95];HR.forEach(function(h,i){ws.getRow(i+1).height=h});
+ ws.mergeCells(2,2,2,10);put(2,2,"회    의    록",22,"center",true);
+ var c;for(c=2;c<=10;c++){bd(2,c,{top:"t",bottom:"t"});bd(3,c,{top:"t"});bd(7,c,{bottom:"t"});for(var r=4;r<=6;r++)bd(r,c,{top:"h",bottom:"h"});bd(9,c,{top:"t"});bd(15,c,{bottom:"t"});bd(17,c,{top:"t",bottom:"t"})}
+ HF.forEach(function(f,i){put(3+i,2,f[1],11,"center");bd(3+i,2,{right:"d"});put(3+i,3,hv(f[0]),11,"left").alignment={horizontal:"left",vertical:"middle",indent:1}});
+ ws.mergeCells(9,2,15,2);put(9,2,"회의참석자",11,"center");
+ ["업체명","이  름","서 명 ",null,"업체명","이  름","서 명 "].forEach(function(t,i){if(t)put(9,3+i,t,11,"center")});
+ for(var i=0;i<7;i++){var r=9+i;ws.mergeCells(r,5,r,6);ws.mergeCells(r,9,r,10);if(i){put(r,3,pv(i-1,0),10,"center");put(r,4,pv(i-1,1),10,"center");put(r,7,pv(i-1,2),10,"center");put(r,8,pv(i-1,3),10,"center")}
+  for(c=3;c<=10;c++)bd(r,c,{left:"h",right:"h",top:i?"h":"t",bottom:i===6?"t":"h"})}
+ put(17,2,"주      제",11,"center");bd(17,2,{right:"d"});put(17,3,subj(),11,"left").alignment={horizontal:"left",vertical:"middle",indent:1};
+ put(19,2,"회의내용",11,"center");bd(19,2,{top:"t",left:"t",right:"t",bottom:"t"});
+ /* body: two columns of lines; a line too long for its column gets a smaller font, then continues on the next row */
+ function un(t){var n=0;for(var k=0;k<t.length;k++)n+=t.charCodeAt(k)>255?2:1.05;return n}
+ function wrapL(t,cap){if(un(t)*10/11<=cap)return[t];var out=[],c9=cap*11/9;while(un(t)>c9){var k=t.length,cut=-1;while(k>0&&un(t.slice(0,k))>c9)k--;cut=t.lastIndexOf(" ",k);if(cut<k*.5)cut=k;out.push(t.slice(0,cut));t="   "+t.slice(cut).replace(/^\s+/,"")}out.push(t);return out.map(function(x){var s=new String(x);s.sz=9;return s})}
+ var col={L:[],R:[]};SEC.forEach(function(s){var L=col[s.col],any=0,rows=[];
+  (s.pl?[["a","◆ 금주계획"],["b","◆ 차주계획"]]:[["a",""]]).forEach(function(p){var ls=blk(s,p[0]).t.split("\n").map(function(x){return x.replace(/\s+$/,"")}).filter(function(x){return x.trim()});if(!ls.length)return;any=1;if(p[1])rows.push([p[1],0]);ls.forEach(function(x){wrapL(x,s.col==="L"?43:46).forEach(function(y){rows.push([String(y),0,y.sz])})})});
+  if(!any&&s.pl&&s.id==="mep")return;L.push(["■ "+s.t,1]);rows.forEach(function(x){L.push(x)});L.push(["",0])});
+ var n=Math.max(25,col.L.length,col.R.length),R0=22,last=R0+n-1;
+ for(i=0;i<n;i++){var rr=R0+i;ws.getRow(rr).height=21.6;[["L",2],["R",6]].forEach(function(q){var x=col[q[0]][i];if(!x||!x[0])return;var cell=put(rr,q[1],x[0],x[2]||10,"left");if(x[1]){var fl={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFFF00"}};cell.fill=fl;C(rr,q[1]+1).fill=fl}})}
+ for(r=1;r<=last;r++){if(r>=2){bd(r,2,{left:"t"});bd(r,10,{right:"t"})}if(r>=18)bd(r,6,{left:"t"})}for(c=2;c<=10;c++)bd(last,c,{bottom:"t"});bd(18,6,{top:"t"});
+ ws.pageSetup.printArea="B1:J"+last;
+ wb.xlsx.writeBuffer().then(function(buf){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download=l.m+"월"+l.n+"주차_주간공정회의.xlsx";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);toast("엑셀 파일을 내려받았습니다")}).catch(function(e){toast("엑셀 내보내기 실패: "+(e&&e.message||e),4000)})}
+$("bx").onclick=function(){if(dirty)save();if(!embedded()){xls();return}var u=location.href.split("#")[0]+"#x="+WID;$("ovb").innerHTML="<b>엑셀 내보내기</b><div style='margin:8px 0 14px;color:#444'>노션 안에서는 파일 저장이 막혀 있어, 새 브라우저 창에서 저장합니다.</div><div style='display:flex;gap:8px;justify-content:flex-end'><button class='bt' id='ovx'>닫기</button><a class='bt pri' style='display:inline-flex;align-items:center;text-decoration:none' target='_blank' rel='noopener' href='"+u+"' id='ovgo'>새 창에서 저장</a></div>";$("ov").style.display="flex";$("ovx").onclick=$("ovgo").onclick=function(){setTimeout(function(){$("ov").style.display="none"},50)}};
+window.addEventListener("beforeunload",function(){if(dirty)save()});
+window.__M={autoLines:autoLines,get WID(){return WID},cur:cur,xls:xls,go:go};
+init();
+</script></body></html>
