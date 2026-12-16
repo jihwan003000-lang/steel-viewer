@@ -14,10 +14,13 @@ html.light .late{background:#ffe2dd}html.light .early{background:#dbeddb}html.li
 .bar{display:inline-block;width:70px;height:6px;background:var(--ln);border-radius:3px;vertical-align:middle;margin-right:6px;overflow:hidden}.bar i{display:block;height:100%;background:#2f9e5c}
 .mu{color:var(--mu)}ul.todo{margin:6px 0 0;padding-left:20px;color:var(--mu);font-size:13px}ul.todo b{color:var(--fg);font-weight:500}
 .kd{font-weight:600}
+#flt{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:18px 0 0;padding:9px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--card);font-size:13px}#flt label{color:var(--mu)}#flt select{margin-left:5px;background:var(--bg);color:var(--fg);border:1px solid var(--ln);border-radius:5px;padding:4px 6px;font-size:13px}#flt button{background:none;border:1px solid var(--ln);color:var(--fg);border-radius:5px;padding:4px 10px;font-size:13px;cursor:pointer}#flt .sp{flex:1}
+h2.tg{cursor:pointer;user-select:none}h2.tg:before{content:"▸";display:inline-block;width:18px;color:var(--mu)}h2.tg.op:before{content:"▾"}h2.tg .ct{font-weight:400;font-size:12px;color:var(--mu);margin-left:8px;padding:1px 7px;border:1px solid var(--ln);border-radius:9px}.sb{display:none}.sb.op{display:block}.sec.no{display:none}
 </style></head><body><div id="wrap">
 <span id="st">불러오는 중…</span>
 <h2 style="margin-top:4px">공종별 생산성 <small>3D 현황 실적 + 일일작업 예정사항 출력인원</small></h2>
 <div id="cards"></div>
+<div id="flt"><b>찾아보기</b><label>공종<select id="fk"><option value="">전체</option><option>철골</option><option>데크</option><option>철근</option><option>타설</option><option>형틀</option></select></label><label>구역<select id="fz"><option value="">전체</option></select></label><label>층<select id="ff"><option value="">전체</option></select></label><button id="fx">필터 지우기</button><span class="sp"></span><button id="oa">모두 펼치기</button><button id="ca">모두 접기</button></div>
 <h2>공정 예측 <small>남은 물량 ÷ 하루 작업량 → 예상 완료일을 공정표 「계획」과 비교</small></h2>
 <p class="sub">작업일은 일요일과 공정표의 휴무일을 뺀 날입니다. 철골은 브라켓·앵글·받침보를 뺀 주부재만 집계하며, 하루 작업량은 현장 전체 일평균(누적 설치량 ÷ 실제 작업한 날 수)입니다. 철골 구역은 계획 종료일이 빠른 순서로 차례로 작업한다고 보고 필요 작업일을 누적합니다. 데크는 그 구역 실적이 충분하면 그 구역 값, 아니면 최근 완료 구역 평균을 씁니다.</p>
 <div class="tb" id="fc"></div>
@@ -125,7 +128,24 @@ T.push("<b>형틀</b> — 물량은 3D 모델에서 자동 산출합니다. 인�
 T.push("예측은 「지금 속도가 이어진다」는 가정입니다. 구역마다 작업조가 하나라고 보고, 후속 공종(데크 → 철근 → 타설) 연쇄 지연은 아직 반영하지 않습니다.");
 if(D.pin&&D.pin.at)T.push("투입 인원 자료 갱신: "+esc(D.pin.at)+" (철근 톤수는 주요 자재 알림 화면에서 입력하는 즉시 반영)");
 document.getElementById("todo").innerHTML=T.map(function(t){return"<li>"+t+"</li>"}).join("");
-var s=document.getElementById("st");s.style.color="";s.textContent="기준일 "+fd(TD)+" · "+new Date().toTimeString().slice(0,5)+" 갱신"}
+secInit();secTag();secApply();var s=document.getElementById("st");s.style.color="";s.textContent="기준일 "+fd(TD)+" · "+new Date().toTimeString().slice(0,5)+" 갱신"}
+
+/* 접기·펼치기 + 공종/구역/층 필터 */
+var SEC=[["fc",0,1,2,""],["act",0,1,2,""],["rb",-1,0,1,"철근"],["po",-1,1,2,"타설"],["fw",-1,1,-1,"형틀"]],OPN={},FV={k:"",z:"",f:""};
+try{OPN=JSON.parse(localStorage.getItem("prodOpen")||"{}")||{}}catch(e){}
+function secInit(){SEC.forEach(function(s){var tb=document.getElementById(s[0]);if(!tb||tb.parentNode.className.indexOf("sb")>=0)return;var els=[tb],e=tb.previousElementSibling;while(e&&e.tagName!=="H2"){els.unshift(e);e=e.previousElementSibling}if(!e)return;
+var sec=document.createElement("div");sec.className="sec";sec.id="sec_"+s[0];e.parentNode.insertBefore(sec,e);var sb=document.createElement("div");sb.className="sb";sec.appendChild(e);sec.appendChild(sb);els.forEach(function(x){sb.appendChild(x)});
+e.className="tg";var c=document.createElement("span");c.className="ct";e.appendChild(c);e.onclick=function(){OPN[s[0]]=!secOpen(s[0]);try{localStorage.setItem("prodOpen",JSON.stringify(OPN))}catch(x){}secApply()}});
+["fk","fz","ff"].forEach(function(id){document.getElementById(id).onchange=function(){FV={k:document.getElementById("fk").value,z:document.getElementById("fz").value,f:document.getElementById("ff").value};secApply()}});
+document.getElementById("fx").onclick=function(){FV={k:"",z:"",f:""};["fk","fz","ff"].forEach(function(id){document.getElementById(id).value=""});secApply()};
+var all=function(v){return function(){SEC.forEach(function(s){OPN[s[0]]=v});try{localStorage.setItem("prodOpen",JSON.stringify(OPN))}catch(x){}secApply()}};document.getElementById("oa").onclick=all(true);document.getElementById("ca").onclick=all(false)}
+function secOpen(id){return OPN[id]===true}
+function zTok(t){return t.match(/\d+(?:-\d+)?구역|구역 미지정/g)||[]}
+function secTag(){var Z={},F={};SEC.forEach(function(s){var rs=document.querySelectorAll("#"+s[0]+" tbody tr");for(var i=0;i<rs.length;i++){var td=rs[i].children;if(td.length<3){rs[i]._k=null;continue}var k=s[1]>=0?td[s[1]].textContent.trim():s[4],z=zTok(td[s[2]].textContent),f=s[3]>=0?td[s[3]].textContent.trim():"";rs[i]._k=k;rs[i]._z=z;rs[i]._f=f;z.forEach(function(x){Z[x]=1});if(f)F[f]=1}});
+var fill=function(id,L,cur){var e=document.getElementById(id),h='<option value="">전체</option>';L.forEach(function(x){h+="<option"+(x===cur?" selected":"")+">"+x+"</option>"});e.innerHTML=h;if(L.indexOf(cur)<0&&cur){FV[id==="fz"?"z":"f"]=""}};
+fill("fz",Object.keys(Z).sort(function(a,b){return a.localeCompare(b,"ko",{numeric:true})}),FV.z);fill("ff",Object.keys(F).sort(function(a,b){var v=function(x){var m=/^B(\d+)F/.exec(x);return m?-m[1]:parseInt(x)||0};return v(b)-v(a)}),FV.f)}
+function secApply(){var on=!!(FV.k||FV.z||FV.f);SEC.forEach(function(s){var sec=document.getElementById("sec_"+s[0]);if(!sec)return;var rs=sec.querySelectorAll("tbody tr"),n=0,t=0;for(var i=0;i<rs.length;i++){var r=rs[i];if(r._k==null){r.style.display=on?"none":"";continue}t++;var ok=(!FV.k||r._k===FV.k)&&(!FV.z||r._z.indexOf(FV.z)>=0)&&(!FV.f||!r._f||r._f===FV.f);r.style.display=ok?"":"none";if(ok)n++}
+var kOk=!FV.k||(s[4]?s[4]===FV.k:(FV.k==="철골"||FV.k==="데크"));sec.className="sec"+(on&&(!kOk||!n)?" no":"");var op=on?n>0:secOpen(s[0]);sec.querySelector("h2").className="tg"+(op?" op":"");sec.querySelector(".sb").className="sb"+(op?" op":"");sec.querySelector(".ct").textContent=on?n+" / "+t+"건":t+"건"})}
 function load(){TD=iso(new Date());Promise.all([get("prod"),get("pour"),get("sched/e"),get("sched/hol"),get("pin"),get("mlog/rows")]).then(function(a){D={prod:a[0]||{},pour:a[1]||{},e:a[2]||{},hol:a[3]||{},pin:a[4]||{},ml:a[5]||{}};
 if(!D.prod.r){document.getElementById("st").textContent="3D 현황 화면을 한 번 열면 자료가 올라옵니다";document.getElementById("fc").innerHTML='<p class="sub">구역별 물량 자료가 아직 없습니다. 「현황관리 3D 모델링」 화면을 한 번 열어 주세요.</p>';return}draw()}).catch(function(e){var s=document.getElementById("st");s.textContent="불러오기 실패 — 다시 시도 중";s.style.color="#c0392b";setTimeout(load,8000)})}
 load();setInterval(load,300000);
