@@ -174,17 +174,17 @@ async function xWatch(){try{const d=await (await fetch(FB+"/x.json")).json()||{}
 // ---- steel install status (from the 3D viewer): only installed members can be checked as welded
 let INS=null,INL="";const KM={};
 function instO(o){if(!INS||!o)return true;const r=INS[encodeURIComponent(o.guid)];return !!(r&&r.s>0)}
-function can(it){return !it||instO(it.t==="j"?it.m:it.co)}
+function can(it){return !it||it.key.startsWith("p_")||instO(it.t==="j"?it.m:it.co)}
 async function pullI(){try{const r=await fetch(FB.replace(/\/weld$/,"/main.json"));if(!r.ok)throw 0;const t=await r.text();if(t!==INL){INL=t;INS=JSON.parse(t)||{};colorAll()}}catch(e){}}
 // ---- data sync
 let pend=0;const SEL=new Set();let MSON=0;
 function msBar(){const e=$("ms");if(!e)return;e.style.display=SEL.size?"flex":"none";if(SEL.size){let g=0,j=0,b=0;SEL.forEach(k=>k[0]==="g"?g++:k[0]==="p"?b++:j++);$("msn").textContent="선택 "+SEL.size+"개 ("+[g&&"거셋 "+g,j&&"접합부 "+j,b&&"베이스 "+b].filter(Boolean).join(" · ")+")"}}
 function selTog(x,y){const b=pick(x,y);if(!b)return;const t=target(b);if(t.msg){toast(t.msg);return}SEL.has(t.key)?SEL.delete(t.key):SEL.add(t.key);colorAll()}
-async function setMany(on){const ks=[...SEL];if(!ks.length)return;const d=$("dt").value||today(),body={};let ni=0;ks.forEach(k=>{if(on){if(!W[k]){if(!can(KM[k])){ni++;return}W[k]={d,t:Date.now()};body[k]=W[k]}}else if(W[k]){delete W[k];body[k]=null}});const n=Object.keys(body).length;SEL.clear();pull.l="";colorAll();toast((n?(n+"개 "+(on?"용접 완료 ✔":"완료 해제")):(on?(ni?"체크된 항목 없음":"이미 모두 완료 상태입니다"):"완료된 항목이 없습니다"))+(ni?" · 미설치 부재 "+ni+"개는 제외":""));if(!n)return;pend++;
+async function setMany(on){const ks=[...SEL];if(!ks.length)return;const d=$("dt").value||today(),body={};let ni=0,ag=0;ks.forEach(k=>{if(on){if(!W[k]){if(!can(KM[k])){ni++;return}W[k]={d,t:Date.now()};body[k]=W[k];const gp=KM[k]&&KM[k].gp;if(gp&&!W[gp.key]){W[gp.key]=W[k];body[gp.key]=W[k];ag++}}}else if(W[k]){delete W[k];body[k]=null}});const n=Object.keys(body).length-ag;SEL.clear();pull.l="";colorAll();toast((n?(n+"개 "+(on?"용접 완료 ✔":"완료 해제")):(on?(ni?"체크된 항목 없음":"이미 모두 완료 상태입니다"):"완료된 항목이 없습니다"))+(ag?" · 거셋플레이트 "+ag+"개 함께 완료":"")+(ni?" · 미설치 부재 "+ni+"개는 제외":""));if(!n)return;pend++;
   try{const r=await fetch(FB+"/j.json",{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw 0}catch(e){toast("저장 실패 — 네트워크를 확인하세요")}pend--}
 async function pull(){if(pend)return;try{const r=await fetch(FB+"/j.json");if(!r.ok)throw 0;const d=await r.json()||{};if(pend)return;const a=JSON.stringify(d);if(a!==pull.l){pull.l=a;W=d;colorAll()}$("st").textContent=""}catch(e){$("st").textContent="⚠ 서버 연결 안 됨"}}
-async function setW(k,on,label){const v=on?{d:$("dt").value||today(),t:Date.now()}:null;if(on)W[k]=v;else delete W[k];pull.l="";colorAll();toast(label+(on?" — 용접 완료 ✔":" — 완료 해제"));pend++;
-  try{const r=await fetch(FB+"/j/"+encodeURIComponent(k)+".json",{method:"PUT",body:JSON.stringify(v)});if(!r.ok)throw 0}catch(e){toast("저장 실패 — 네트워크를 확인하세요")}pend--}
+async function setW(k,on,label){const v=on?{d:$("dt").value||today(),t:Date.now()}:null,body={};body[k]=v;if(on)W[k]=v;else delete W[k];const gp=on&&KM[k]&&KM[k].gp;let ag=0;if(gp&&!W[gp.key]){W[gp.key]=v;body[gp.key]=v;ag=1}pull.l="";colorAll();toast(label+(on?" — 용접 완료 ✔"+(ag?" (거셋플레이트도 함께 완료)":""):" — 완료 해제"));pend++;
+  try{const r=await fetch(FB+"/j.json",{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw 0}catch(e){toast("저장 실패 — 네트워크를 확인하세요")}pend--}
 // ---- picking
 const ray=new THREE.Raycaster(),mp=new THREE.Vector2();
 function hitItem(h){const {list,tri}=h.object.userData;let lo=0,hi=list.length-1,f=h.faceIndex;while(lo<hi){const m=(lo+hi+1)>>1;if(tri[m]<=f)lo=m;else hi=m-1}return list[lo]}
@@ -223,6 +223,9 @@ async function init(){
   JN.forEach(j=>{const c=j.c&&j.c.k===0?j.c:j.m.k===0?j.m:null,o=c===j.m?j.c:j.m;if(!c||!c.pl)return;const cx=(c.pl[0]+c.pl[2])/2,cz=(c.pl[1]+c.pl[3])/2;let dx=j.x-cx,dz=j.z-cz,d=Math.hypot(dx,dz);if(d>=.78)return;if(d<.05){if(!o||!o.pl)return;dx=(o.pl[0]+o.pl[2])/2-cx;dz=(o.pl[1]+o.pl[3])/2-cz;d=Math.hypot(dx,dz)||1}j.x=cx+dx/d*.82;j.z=cz+dz/d*.82});
   const colAt=q=>{let b=null,bd=1.5;OB.forEach(c=>{if(c.k!==0||!c.pl)return;const d=Math.hypot((c.pl[0]+c.pl[2])/2-q.x,(c.pl[1]+c.pl[3])/2-q.z)+(q.mark&&c.mark===q.mark?0:.4);if(d<bd){bd=d;b=c}});return b};
   GP.forEach(q=>{q.co=colAt(q)});BP.forEach(q=>{q.co=colAt({x:q.x,z:q.z})});GP.concat(JN,BP).forEach(q=>{KM[q.key]=q});
+  // gusset plate that belongs to a member-to-column joint: same column, same side, same level
+  {const side=(dx,dz)=>Math.abs(dx)>Math.abs(dz)?(dx>0?1:3):(dz>0?2:0),B=new Map();GP.forEach(g=>{if(!g.co)return;(B.get(g.co)||B.set(g.co,[]).get(g.co)).push(g)});
+   JN.forEach(j=>{const c=j.c&&j.c.k===0?j.c:j.m.k===0?j.m:null,L=c&&B.get(c);if(!L||!c.pl)return;const cx=(c.pl[0]+c.pl[2])/2,cz=(c.pl[1]+c.pl[3])/2,s=side(j.x-cx,j.z-cz);let b=null,bd=1.3;L.forEach(g=>{if(side(g.x-cx,g.z-cz)!==s)return;const d=Math.abs(g.y-j.y);if(d<bd){bd=d;b=g}});if(b)j.gp=b})}
   scene=new THREE.Scene();scene.background=new THREE.Color("#eef0f4");
   scene.add(new THREE.HemisphereLight(0xffffff,0x9aa0aa,1.5));const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(.5,1,.3);scene.add(dl);
   GRP.C=mkMesh(OB.filter(o=>o.k===0));
