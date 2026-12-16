@@ -186,7 +186,9 @@ function zones(){if(!scene||!INS)return;const zo=o=>{const r=INS[encodeURICompon
     L.forEach(o=>{a=Math.min(a,o.pl[0],o.pl[2]);A=Math.max(A,o.pl[0],o.pl[2]);b=Math.min(b,o.pl[1],o.pl[3]);B=Math.max(B,o.pl[1],o.pl[3]);const P=o.mesh.geometry.attributes.position.array;let y=-1e9;for(let k=o.cS;k<o.cS+o.vN;k++)if(P[k*3+1]>y)y=P[k*3+1];ys.push(y)});
     // the zone sheet lies at the foot of the columns shown for this floor
     const cb=[],CL=OB.filter(o=>o.k===0&&o.mesh),cy=o=>{const P=o.mesh.geometry.attributes.position.array;let y=1e9;for(let k=o.cS;k<o.cS+o.vN;k++)if(P[k*3+1]<y)y=P[k*3+1];return y};CL.forEach(o=>cb.push(cy(o)));cb.sort((p,q)=>p-q);
-    const Y=(cb.length?cb[0]:ys[0])-.05+FO.indexOf(f)*.07,x0=a-4,z0=b-4,nx=Math.ceil((A-a+8)/S),nz=Math.ceil((B-b+8)/S),lab=new Int16Array(nx*nz).fill(-1);let q=[];
+    // sheet height: one gusset depth below this floor's gusset plates (falls back to the column feet)
+    const gb=[],gh=[];GP.forEach(g=>{if(g.fl!==f||!g.mesh)return;const P=g.mesh.geometry.attributes.position.array;let lo=1e9,hi=-1e9;for(let k=g.cS;k<g.cS+g.vN;k++){const y=P[k*3+1];if(y<lo)lo=y;if(y>hi)hi=y}gb.push(lo);gh.push(hi-lo)});gb.sort((p,q)=>p-q);gh.sort((p,q)=>p-q);
+    const Y=gb.length?gb[Math.floor(gb.length*.05)]-gh[gh.length>>1]:(cb.length?cb[0]:ys[0])-.05+FO.indexOf(f)*.07,x0=a-4,z0=b-4,nx=Math.ceil((A-a+8)/S),nz=Math.ceil((B-b+8)/S),lab=new Int16Array(nx*nz).fill(-1);let q=[];
     L.forEach(o=>{const zi=NM.indexOf(zo(o)),dx=o.pl[2]-o.pl[0],dz=o.pl[3]-o.pl[1],n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/(S*.5)));for(let i=0;i<=n;i++){const c=Math.floor((o.pl[0]+dx*i/n-x0)/S)+nx*Math.floor((o.pl[1]+dz*i/n-z0)/S);if(lab[c]<0){lab[c]=zi;q.push(c)}}});
     for(let st=0;st<9&&q.length;st++){const nq=[];q.forEach(c=>{const x=c%nx,z=(c-x)/nx;[[x-1,z],[x+1,z],[x,z-1],[x,z+1]].forEach(([u,v])=>{if(u<0||v<0||u>=nx||v>=nz)return;const d=u+nx*v;if(lab[d]<0){lab[d]=lab[c];nq.push(d)}})});q=nq}
     // majority filter: removes the teeth where members of two zones interleave
