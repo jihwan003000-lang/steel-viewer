@@ -75,7 +75,7 @@ function mkMesh(list,opt){
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));g.setAttribute("color",new THREE.BufferAttribute(col,3));g.setIndex(new THREE.BufferAttribute(idx,1));
   const m=new THREE.Mesh(g,opt&&opt.basic?new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}):new THREE.MeshLambertMaterial(Object.assign({vertexColors:true,flatShading:true,side:THREE.DoubleSide},opt||{})));m.userData={list,tri};list.forEach(o=>o.mesh=m);return m}
 function mkJoints(list){
-  const base=new THREE.IcosahedronGeometry(.13,1).toNonIndexed(),bp=base.attributes.position.array,n=bp.length/3;
+  const base=new THREE.IcosahedronGeometry(.156,1).toNonIndexed(),bp=base.attributes.position.array,n=bp.length/3;
   const pos=new Float32Array(list.length*n*3),col=new Float32Array(list.length*n*3),tri=new Uint32Array(list.length+1);
   list.forEach((j,q)=>{j.cS=q*n;j.vN=n;tri[q]=q*n/3;for(let k=0;k<n;k++){pos[(q*n+k)*3]=bp[k*3]+j.x;pos[(q*n+k)*3+1]=bp[k*3+1]+j.y;pos[(q*n+k)*3+2]=bp[k*3+2]+j.z}});tri[list.length]=list.length*n/3;
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));g.setAttribute("color",new THREE.BufferAttribute(col,3));
