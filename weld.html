@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>철골 용접 현황</title>
+<style>
+:root{--bg:#f4f5f7;--pn:#fff;--ln:#dfe2e8;--tx:#1d2330;--mu:#6b7280;--ok:#16a34a;--no:#ef4444;--gp:#f59e0b;--mb:#4f7fe0}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:var(--tx);background:var(--bg);overflow:hidden}
+#top{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:var(--pn);border-bottom:1px solid var(--ln);font-size:13px}
+#top h1{font-size:15px;margin:0 6px 0 0}
+.tabs{display:flex;border:1px solid var(--ln);border-radius:6px;overflow:hidden}
+.tabs button{border:0;background:#fff;padding:5px 11px;font-size:13px;cursor:pointer;color:var(--tx)}
+.tabs button+button{border-left:1px solid var(--ln)}
+.tabs button.on{background:var(--tx);color:#fff}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ln);border-radius:14px;padding:3px 10px;background:#fff;white-space:nowrap}
+.chip i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.chip b{font-variant-numeric:tabular-nums}
+.bar{width:70px;height:6px;border-radius:3px;background:#e6e8ee;overflow:hidden}.bar u{display:block;height:100%;background:var(--ok)}
+#top label{display:inline-flex;align-items:center;gap:4px;color:var(--mu)}
+#top input[type=date]{font:inherit;padding:3px 5px;border:1px solid var(--ln);border-radius:5px}
+#cv{position:absolute;left:0;right:0;bottom:0;top:0}
+canvas{display:block;touch-action:none}
+#tip{position:absolute;z-index:6;pointer-events:none;background:rgba(29,35,48,.93);color:#fff;font-size:12px;line-height:1.5;padding:6px 9px;border-radius:6px;display:none;max-width:260px}
+#tip b{font-size:13px}
+#toast{position:absolute;z-index:7;left:50%;bottom:26px;transform:translateX(-50%);background:rgba(29,35,48,.93);color:#fff;font-size:13px;padding:8px 14px;border-radius:18px;display:none;white-space:nowrap}
+#lg{position:absolute;z-index:5;left:12px;bottom:12px;background:rgba(255,255,255,.94);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.8}
+#lg i{width:11px;height:11px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:-1px}
+#lg .h{color:var(--mu);margin-top:4px;line-height:1.5}
+#load{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:var(--bg);font-size:14px;color:var(--mu)}
+#st{color:var(--mu);font-size:12px}
+@media(max-width:700px){#top h1{display:none}#lg .h{display:none}}
+</style></head><body>
+<div id="top"><h1>철골 용접 현황</h1>
+<div class="tabs" id="fl"><button data-f="-1" class="on">전체</button><button data-f="1">지상1층</button><button data-f="0">지하1층</button></div>
+<span class="chip"><i style="background:var(--gp)"></i>거셋플레이트 <b id="cg">-</b><span class="bar"><u id="bg" style="width:0"></u></span></span>
+<span class="chip"><i style="background:var(--mb)"></i>기둥 접합 부재 <b id="cj">-</b><span class="bar"><u id="bj" style="width:0"></u></span></span>
+<label>완료일 <input type="date" id="dt"></label>
+<span id="st"></span></div>
+<div id="cv"></div><div id="tip"></div><div id="toast"></div>
+<div id="lg"><div><i style="background:#f59e0b"></i>거셋플레이트 — 용접 전</div><div><i style="background:#4f7fe0"></i>기둥 접합 부재 — 용접 전</div><div><i style="background:#eab308"></i>기둥 접합 부재 — 일부 완료</div><div><i style="background:#16a34a"></i>용접 완료</div><div><i style="background:#ef4444;border-radius:50%"></i>접합부 표시(용접 전)</div>
+<div class="h">더블클릭(모바일은 두 번 탭): 용접 완료 체크 / 다시 하면 해제<br>드래그 회전 · 휠 확대 · 오른쪽 드래그 이동</div></div>
+<div id="load">3D 모델을 불러오는 중…</div>
+<script type="importmap">{"imports":{"three":"./weld/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "./weld/OrbitControls.js";
+const V="1",FB="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/weld";
+const $=id=>document.getElementById(id),QS=new URLSearchParams(location.search);
+const today=()=>{const d=new Date(Date.now()+9*36e5);return d.toISOString().slice(0,10)};
+$("dt").value=today();
+const key=s=>s.replace(/[.$#\[\]\/]/g,"!");
+const COLR={col:[.45,.47,.52],etc:[.82,.84,.87],mem0:[.78,.8,.84],todo:[.31,.5,.88],part:[.92,.7,.03],done:[.09,.64,.29],gp:[.96,.62,.04],jn:[.94,.27,.27]};
+let META,W={},FL=-1,OB=[],GP=[],JN=[],GRP={},scene,cam,ctl,rnd,need=1;
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",1800)}
+async function gunzip(buf){const s=new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip")));return s.arrayBuffer()}
+function mkMesh(list,opt){
+  // list: [{vS,vN,iS,iN}] -> one merged mesh; each item gets .mesh,.cS,.cN (vertex range in merged)
+  let nv=0,ni=0;list.forEach(o=>{nv+=o.vN;ni+=o.iN});
+  const pos=new Float32Array(nv*3),col=new Float32Array(nv*3),idx=new Uint32Array(ni),tri=new Uint32Array(list.length+1);let v=0,i=0;
+  const P=META.P,I=META.I,mn=META.min,ex=META.ext;
+  list.forEach((o,n)=>{o.cS=v;tri[n]=i/3;
+    for(let k=0;k<o.vN;k++){const s=(o.vS+k)*3,d=(v+k)*3;pos[d]=P[s]/65535*ex[0]+mn[0];pos[d+1]=P[s+1]/65535*ex[1]+mn[1];pos[d+2]=P[s+2]/65535*ex[2]+mn[2]}
+    for(let k=0;k<o.iN;k++)idx[i+k]=I[o.iS+k]+v;v+=o.vN;i+=o.iN});tri[list.length]=i/3;
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));g.setAttribute("color",new THREE.BufferAttribute(col,3));g.setIndex(new THREE.BufferAttribute(idx,1));
+  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial(Object.assign({vertexColors:true,flatShading:true,side:THREE.DoubleSide},opt||{})));m.userData={list,tri};list.forEach(o=>o.mesh=m);return m}
+function mkJoints(list){
+  const base=new THREE.IcosahedronGeometry(.13,1).toNonIndexed(),bp=base.attributes.position.array,n=bp.length/3;
+  const pos=new Float32Array(list.length*n*3),col=new Float32Array(list.length*n*3),tri=new Uint32Array(list.length+1);
+  list.forEach((j,q)=>{j.cS=q*n;j.vN=n;tri[q]=q*n/3;for(let k=0;k<n;k++){pos[(q*n+k)*3]=bp[k*3]+j.x;pos[(q*n+k)*3+1]=bp[k*3+1]+j.y;pos[(q*n+k)*3+2]=bp[k*3+2]+j.z}});tri[list.length]=list.length*n/3;
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));g.setAttribute("color",new THREE.BufferAttribute(col,3));
+  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true}));m.userData={list,tri};list.forEach(o=>o.mesh=m);return m}
+function paint(o,c){const a=o.mesh.geometry.attributes.color,x=a.array;for(let k=o.cS;k<o.cS+o.vN;k++){x[k*3]=c[0];x[k*3+1]=c[1];x[k*3+2]=c[2]}a.needsUpdate=true}
+function colorAll(){
+  OB.forEach(o=>{let c=o.k===0?COLR.col:o.k===2?COLR.etc:COLR.mem0;if(o.j.length){const d=o.j.filter(j=>W[j.key]).length;c=d===0?COLR.todo:d===o.j.length?COLR.done:COLR.part}paint(o,c)});
+  GP.forEach(g=>paint(g,W[g.key]?COLR.done:COLR.gp));JN.forEach(j=>paint(j,W[j.key]?COLR.done:COLR.jn));stats();need=1}
+function stats(){const f=x=>FL<0||x.fl===FL,g=GP.filter(f),j=JN.filter(f),gd=g.filter(x=>W[x.key]).length,jd=j.filter(x=>W[x.key]).length;
+  $("cg").textContent=gd+" / "+g.length;$("cj").textContent=jd+" / "+j.length;$("bg").style.width=(g.length?gd/g.length*100:0)+"%";$("bj").style.width=(j.length?jd/j.length*100:0)+"%"}
+function setFloor(f){FL=f;[0,1].forEach(n=>["A","G","J"].forEach(t=>{if(GRP[t+n])GRP[t+n].visible=f<0||f===n}));document.querySelectorAll("#fl button").forEach(b=>b.classList.toggle("on",+b.dataset.f===f));stats();need=1}
+// ---- data sync
+let pend=0;
+async function pull(){if(pend)return;try{const r=await fetch(FB+"/j.json");if(!r.ok)throw 0;const d=await r.json()||{};if(pend)return;const a=JSON.stringify(d);if(a!==pull.l){pull.l=a;W=d;colorAll()}$("st").textContent=""}catch(e){$("st").textContent="⚠ 서버 연결 안 됨"}}
+async function setW(k,on,label){const v=on?{d:$("dt").value||today(),t:Date.now()}:null;if(on)W[k]=v;else delete W[k];pull.l="";colorAll();toast(label+(on?" — 용접 완료 ✔":" — 완료 해제"));pend++;
+  try{const r=await fetch(FB+"/j/"+encodeURIComponent(k)+".json",{method:"PUT",body:JSON.stringify(v)});if(!r.ok)throw 0}catch(e){toast("저장 실패 — 네트워크를 확인하세요")}pend--}
+// ---- picking
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();
+function hitItem(h){const {list,tri}=h.object.userData;let lo=0,hi=list.length-1,f=h.faceIndex;while(lo<hi){const m=(lo+hi+1)>>1;if(tri[m]<=f)lo=m;else hi=m-1}return list[lo]}
+function pick(x,y){const r=rnd.domElement.getBoundingClientRect();mp.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);ray.setFromCamera(mp,cam);
+  const ms=Object.values(GRP).filter(m=>m.visible),hs=ray.intersectObjects(ms,false);if(!hs.length)return null;
+  const d0=hs[0].distance;let best=null;
+  for(const h of hs){if(h.distance>d0+.06)break;const it=hitItem(h),pr=it.t==="j"?0:it.t==="g"?1:2;if(!best||pr<best.pr)best={pr,it,h}}
+  return best}
+function target(b){ // -> {key,label} or {msg}
+  const it=b.it;if(it.t==="g")return {key:it.key,label:"거셋플레이트"+(it.mark?" ("+it.mark+")":"")};
+  if(it.t==="j")return {key:it.key,label:it.m.name+" "+it.m.mark+" ↔ 기둥 "+it.c.mark};
+  if(it.k===0)return {msg:"기둥은 체크 대상이 아닙니다 — 거셋플레이트나 기둥에 붙는 부재를 더블클릭하세요"};
+  if(!it.j.length)return {msg:"기둥에 직접 붙지 않는 부재입니다"};
+  let j=it.j[0],bd=1e9;it.j.forEach(q=>{const d=b.h.point.distanceToSquared(new THREE.Vector3(q.x,q.y,q.z));if(d<bd){bd=d;j=q}});
+  return {key:j.key,label:it.name+" "+it.mark+" ↔ 기둥 "+j.c.mark}}
+function dbl(x,y){const b=pick(x,y);if(!b)return;const t=target(b);if(t.msg){toast(t.msg);return}setW(t.key,!W[t.key],t.label)}
+function tip(x,y){const e=$("tip"),b=pick(x,y);if(!b){e.style.display="none";return}const it=b.it;let h="";
+  const stt=k=>W[k]?'<span style="color:#86efac">용접 완료 '+(W[k].d||"").replace(/-/g,"/")+"</span>":'<span style="color:#fca5a5">용접 전</span>';
+  if(it.t==="g")h="<b>거셋플레이트</b><br>기둥 "+(it.mark||"-")+" · "+(it.fl?"지상1층":"지하1층")+"<br>"+stt(it.key);
+  else if(it.t==="j")h="<b>접합부</b><br>"+it.m.name+" "+it.m.mark+" ↔ 기둥 "+it.c.mark+"<br>"+stt(it.key);
+  else{h="<b>"+it.name+"</b> "+it.mark+"<br>"+it.prof;if(it.j.length)h+="<br>기둥 접합 "+it.j.filter(j=>W[j.key]).length+" / "+it.j.length+" 완료"}
+  e.innerHTML=h;e.style.display="block";e.style.left=Math.min(x+14,innerWidth-270)+"px";e.style.top=(y+16)+"px"}
+// ---- init
+async function init(){
+  const [mj,bb]=await Promise.all([fetch("weld/weld.json?v="+V).then(r=>r.json()),fetch("weld/weld.bin?v="+V).then(r=>r.arrayBuffer())]);
+  const raw=await gunzip(bb);META=mj;META.P=new Uint16Array(raw,0,mj.V*3);META.I=new Uint16Array(raw,mj.io,mj.I);
+  OB=mj.o.map(a=>({t:"o",guid:a[0],mark:a[1],name:a[2],prof:a[3],fl:a[4],k:a[5],vS:a[6],vN:a[7],iS:a[8],iN:a[9],j:[]}));
+  GP=mj.g.map(a=>({t:"g",key:"g_"+key(a[0]),mark:a[1],fl:a[2],vS:a[3],vN:a[4],iS:a[5],iN:a[6]}));
+  JN=mj.j.map(a=>{const m=OB[a[0]],c=OB[a[1]],j={t:"j",m,c,fl:m.fl,key:"j_"+key(m.guid)+"_"+key(c.guid),x:a[2],y:a[3],z:a[4]};m.j.push(j);return j});
+  scene=new THREE.Scene();scene.background=new THREE.Color("#eef0f4");
+  scene.add(new THREE.HemisphereLight(0xffffff,0x9aa0aa,1.5));const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(.5,1,.3);scene.add(dl);
+  GRP.C=mkMesh(OB.filter(o=>o.k===0));
+  [0,1].forEach(f=>{GRP["A"+f]=mkMesh(OB.filter(o=>o.k!==0&&o.fl===f));const g=GP.filter(o=>o.fl===f);if(g.length)GRP["G"+f]=mkMesh(g,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});const j=JN.filter(o=>o.fl===f);if(j.length)GRP["J"+f]=mkJoints(j)});
+  Object.values(GRP).forEach(m=>scene.add(m));
+  const box=new THREE.Box3().setFromObject(GRP.A1||GRP.C),c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3());
+  rnd=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:QS.has("shot")});rnd.setPixelRatio(Math.min(devicePixelRatio,2));$("cv").appendChild(rnd.domElement);
+  cam=new THREE.PerspectiveCamera(40,1,.5,2000);cam.position.set(c.x-s.x*.55,c.y+s.x*.6,c.z+s.z*1.05);
+  ctl=new OrbitControls(cam,rnd.domElement);ctl.target.copy(c);ctl.zoomToCursor=true;ctl.update();ctl.addEventListener("change",()=>need=1);
+  const rs=()=>{const w=innerWidth,h=innerHeight-$("top").offsetHeight;$("cv").style.top=$("top").offsetHeight+"px";rnd.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();need=1};addEventListener("resize",rs);rs();
+  colorAll();$("load").style.display="none";
+  (function loop(){requestAnimationFrame(loop);if(need){need=0;rnd.render(scene,cam)}})();
+  // double click / double tap
+  let dn=null,last=null,ht=0;const el=rnd.domElement;
+  el.addEventListener("pointerdown",e=>{dn={x:e.clientX,y:e.clientY,t:performance.now()};$("tip").style.display="none"});
+  el.addEventListener("pointerup",e=>{if(!dn)return;const mv=Math.hypot(e.clientX-dn.x,e.clientY-dn.y),now=performance.now();if(mv>6||now-dn.t>400){last=null;dn=null;return}
+    if(last&&now-last.t<420&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<24){last=null;dbl(e.clientX,e.clientY)}else last={x:e.clientX,y:e.clientY,t:now};dn=null});
+  el.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse"||e.buttons)return;clearTimeout(ht);const x=e.clientX,y=e.clientY;ht=setTimeout(()=>tip(x,y),140)});
+  el.addEventListener("pointerleave",()=>{clearTimeout(ht);$("tip").style.display="none"});
+  $("fl").onclick=e=>{const b=e.target.closest("button");b&&setFloor(+b.dataset.f)};
+  window.__W={pick,dbl,OB,GP,JN,cam,ctl,get W(){return W},render(){rnd.render(scene,cam)},proj(p){const v=new THREE.Vector3(p.x,p.y,p.z).project(cam),r=el.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}};
+  pull();setInterval(()=>{document.hidden||pull()},8000);document.addEventListener("visibilitychange",()=>{document.hidden||pull()});
+}
+init().catch(e=>{$("load").textContent="모델을 불러오지 못했습니다: "+(e&&e.message||e)});
+</script></body></html>
