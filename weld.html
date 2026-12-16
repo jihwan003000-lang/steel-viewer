@@ -17,11 +17,22 @@
 #top label{display:inline-flex;align-items:center;gap:4px;color:var(--mu)}
 #top input[type=date]{font:inherit;padding:3px 5px;border:1px solid var(--ln);border-radius:5px}
 #cv{position:absolute;left:0;right:0;bottom:0;top:0}
+#bt{position:absolute;left:0;right:0;bottom:0;height:40%;z-index:4;background:var(--pn);border-top:1px solid var(--ln);display:flex}
+#bt.off{display:none}
+#tbl{width:430px;flex:none;overflow:auto;padding:8px 10px;border-right:1px solid var(--ln);font-size:12px}
+#tbl h3{font-size:13px;margin:2px 0 6px}#tbl h3+table{margin-bottom:10px}
+#tbl table{border-collapse:collapse;width:100%}#tbl th,#tbl td{border:1px solid var(--ln);padding:3px 6px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#tbl th{background:#f1f3f6;text-align:center;font-weight:600}#tbl td:first-child,#tbl td.l{text-align:left}#tbl tr.s td{background:#f7f8fa;font-weight:700}#tbl tr.t td{background:#1d2330;color:#fff;font-weight:700}
+#tbl .pb{display:inline-block;width:46px;height:6px;border-radius:3px;background:#e6e8ee;overflow:hidden;vertical-align:middle;margin-right:5px}#tbl .pb u{display:block;height:100%;background:var(--ok)}
+#pl{flex:1;position:relative;min-width:0}#pl canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#pl .cap{position:absolute;left:8px;top:6px;font-size:12px;color:var(--mu);pointer-events:none;background:rgba(255,255,255,.8);padding:1px 5px;border-radius:4px}
+.tbtn{border:1px solid var(--ln);background:#fff;border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer;color:var(--tx)}.tbtn.on{background:var(--tx);color:#fff}
+@media(max-width:700px){#bt{flex-direction:column;height:46%}#tbl{width:auto;border-right:0;border-bottom:1px solid var(--ln);max-height:50%}}
 canvas{display:block;touch-action:none}
 #tip{position:absolute;z-index:6;pointer-events:none;background:rgba(29,35,48,.93);color:#fff;font-size:12px;line-height:1.5;padding:6px 9px;border-radius:6px;display:none;max-width:260px}
 #tip b{font-size:13px}
 #toast{position:absolute;z-index:7;left:50%;bottom:26px;transform:translateX(-50%);background:rgba(29,35,48,.93);color:#fff;font-size:13px;padding:8px 14px;border-radius:18px;display:none;white-space:nowrap}
-#lg{position:absolute;z-index:5;left:12px;bottom:12px;background:rgba(255,255,255,.94);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.8}
+#lg{position:absolute;z-index:5;left:12px;top:60px;background:rgba(255,255,255,.94);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.8}
 #lg i{width:11px;height:11px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:-1px}
 #lg .h{color:var(--mu);margin-top:4px;line-height:1.5}
 #load{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:var(--bg);font-size:14px;color:var(--mu)}
@@ -33,16 +44,16 @@ canvas{display:block;touch-action:none}
 <span class="chip"><i style="background:var(--gp)"></i>거셋플레이트 <b id="cg">-</b><span class="bar"><u id="bg" style="width:0"></u></span></span>
 <span class="chip"><i style="background:var(--mb)"></i>용접 접합부 <b id="cj">-</b><span class="bar"><u id="bj" style="width:0"></u></span></span>
 <label>완료일 <input type="date" id="dt"></label>
-<span id="st"></span></div>
-<div id="cv"></div><div id="tip"></div><div id="toast"></div>
+<button class="tbtn" id="dim" title="거셋플레이트와 접합부만 또렷하게 보이도록 다른 부재를 흐리게 합니다">다른 부재 흐리게</button><button class="tbtn on" id="btg">표·평면도</button><span id="st"></span></div>
+<div id="cv"></div><div id="bt"><div id="tbl"></div><div id="pl"><canvas id="pc"></canvas><div class="cap">평면도 — 점을 클릭하면 3D가 그 위치로 이동 · 휠 확대 · 드래그 이동</div></div></div><div id="tip"></div><div id="toast"></div>
 <div id="lg"><div><i style="background:#f59e0b"></i>거셋플레이트 — 용접 전</div><div><i style="background:#4f7fe0"></i>용접 접합 부재 — 용접 전</div><div><i style="background:#eab308"></i>용접 접합 부재 — 일부 완료</div><div><i style="background:#16a34a"></i>용접 완료</div><div><i style="background:#ef4444;border-radius:50%"></i>접합부 표시(용접 전)</div>
-<div class="h">더블클릭(모바일은 두 번 탭): 용접 완료 체크 / 다시 하면 해제<br>드래그 회전 · 휠 확대 · 오른쪽 드래그 이동</div></div>
+<div class="h">더블클릭(모바일은 두 번 탭): 용접 완료 체크 / 다시 하면 해제<br>드래그 회전 · 휠 확대 · 휠 버튼(또는 오른쪽) 드래그 이동</div></div>
 <div id="load">3D 모델을 불러오는 중…</div>
 <script type="importmap">{"imports":{"three":"./weld/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from "three";
 import {OrbitControls} from "./weld/OrbitControls.js";
-const JL=j=>j.m.name+" "+j.m.mark+(j.c?" ↔ "+(j.c.k===0?"기둥 ":j.c.name+" ")+j.c.mark:"");const V="2",FB="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/weld";
+const JL=j=>j.m.name+" "+j.m.mark+(j.c?" ↔ "+(j.c.k===0?"기둥 ":j.c.name+" ")+j.c.mark:"");const V="3",FB="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/weld";
 const $=id=>document.getElementById(id),QS=new URLSearchParams(location.search);
 const today=()=>{const d=new Date(Date.now()+9*36e5);return d.toISOString().slice(0,10)};
 $("dt").value=today();
@@ -60,7 +71,7 @@ function mkMesh(list,opt){
     for(let k=0;k<o.vN;k++){const s=(o.vS+k)*3,d=(v+k)*3;pos[d]=P[s]/65535*ex[0]+mn[0];pos[d+1]=P[s+1]/65535*ex[1]+mn[1];pos[d+2]=P[s+2]/65535*ex[2]+mn[2]}
     for(let k=0;k<o.iN;k++)idx[i+k]=I[o.iS+k]+v;v+=o.vN;i+=o.iN});tri[list.length]=i/3;
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));g.setAttribute("color",new THREE.BufferAttribute(col,3));g.setIndex(new THREE.BufferAttribute(idx,1));
-  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial(Object.assign({vertexColors:true,flatShading:true,side:THREE.DoubleSide},opt||{})));m.userData={list,tri};list.forEach(o=>o.mesh=m);return m}
+  const m=new THREE.Mesh(g,opt&&opt.basic?new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}):new THREE.MeshLambertMaterial(Object.assign({vertexColors:true,flatShading:true,side:THREE.DoubleSide},opt||{})));m.userData={list,tri};list.forEach(o=>o.mesh=m);return m}
 function mkJoints(list){
   const base=new THREE.IcosahedronGeometry(.13,1).toNonIndexed(),bp=base.attributes.position.array,n=bp.length/3;
   const pos=new Float32Array(list.length*n*3),col=new Float32Array(list.length*n*3),tri=new Uint32Array(list.length+1);
@@ -70,10 +81,41 @@ function mkJoints(list){
 function paint(o,c){const a=o.mesh.geometry.attributes.color,x=a.array;for(let k=o.cS;k<o.cS+o.vN;k++){x[k*3]=c[0];x[k*3+1]=c[1];x[k*3+2]=c[2]}a.needsUpdate=true}
 function colorAll(){
   OB.forEach(o=>{let c=o.k===0?COLR.col:o.k===2?COLR.etc:COLR.mem0;if(o.j.length){const d=o.j.filter(j=>W[j.key]).length;c=d===0?COLR.todo:d===o.j.length?COLR.done:COLR.part}paint(o,c)});
-  GP.forEach(g=>paint(g,W[g.key]?COLR.done:COLR.gp));JN.forEach(j=>paint(j,W[j.key]?COLR.done:COLR.jn));stats();need=1}
+  GP.forEach(g=>paint(g,W[g.key]?COLR.done:COLR.gp));JN.forEach(j=>paint(j,W[j.key]?COLR.done:COLR.jn));stats();table();plan();need=1}
 function stats(){const f=x=>FL<0||x.fl===FL,g=GP.filter(f),j=JN.filter(f),gd=g.filter(x=>W[x.key]).length,jd=j.filter(x=>W[x.key]).length;
   $("cg").textContent=gd+" / "+g.length;$("cj").textContent=jd+" / "+j.length;$("bg").style.width=(g.length?gd/g.length*100:0)+"%";$("bj").style.width=(j.length?jd/j.length*100:0)+"%"}
-function setFloor(f){FL=f;[0,1].forEach(n=>["A","G","J"].forEach(t=>{if(GRP[t+n])GRP[t+n].visible=f<0||f===n}));document.querySelectorAll("#fl button").forEach(b=>b.classList.toggle("on",+b.dataset.f===f));stats();need=1}
+function setFloor(f){FL=f;[0,1].forEach(n=>["A","G","J"].forEach(t=>{if(GRP[t+n])GRP[t+n].visible=f<0||f===n}));document.querySelectorAll("#fl button").forEach(b=>b.classList.toggle("on",+b.dataset.f===f));stats();plan();need=1}
+// ---- summary table
+function table(){const pc=(d,n)=>n?Math.round(d/n*1000)/10:0,row=(nm,L,cls)=>{const n=L.length,d=L.filter(x=>W[x.key]).length;return '<tr'+(cls?' class="'+cls+'"':"")+'><td>'+nm+"</td><td>"+n.toLocaleString()+"</td><td>"+d.toLocaleString()+"</td><td>"+(n-d).toLocaleString()+'</td><td><span class="pb"><u style="width:'+pc(d,n)+'%"></u></span>'+pc(d,n).toFixed(1)+"%</td></tr>"};
+  let h='<h3>용접 진행 현황</h3><table><tr><th>구분</th><th>전체</th><th>완료</th><th>잔여</th><th>진행률</th></tr>';
+  h+=row("거셋플레이트 · 지상1층",GP.filter(x=>x.fl===1))+row("거셋플레이트 · 지하1층",GP.filter(x=>x.fl===0))+row("거셋플레이트 소계",GP,"s");
+  h+=row("용접 접합부 · 지상1층",JN.filter(x=>x.fl===1))+row("용접 접합부 · 지하1층",JN.filter(x=>x.fl===0))+row("용접 접합부 소계",JN,"s")+row("합계",GP.concat(JN),"t")+"</table>";
+  const T={};JN.forEach(j=>{const k=(j.m.name)+" ↔ "+(j.c?(j.c.k===0?"기둥":j.c.name):"기타");(T[k]=T[k]||[]).push(j)});
+  h+='<h3>접합 종류별</h3><table><tr><th>접합</th><th>전체</th><th>완료</th><th>잔여</th><th>진행률</th></tr>'+Object.keys(T).sort((a,b)=>T[b].length-T[a].length).slice(0,10).map(k=>row(k,T[k])).join("")+"</table>";
+  const D={};GP.forEach(x=>{const w=W[x.key];if(w){const d=w.d||"-";(D[d]=D[d]||[0,0])[0]++}});JN.forEach(x=>{const w=W[x.key];if(w){const d=w.d||"-";(D[d]=D[d]||[0,0])[1]++}});
+  const ds=Object.keys(D).sort().reverse();h+='<h3>일자별 완료</h3><table><tr><th>완료일</th><th>거셋플레이트</th><th>용접 접합부</th><th>계</th></tr>'+(ds.length?ds.map(d=>'<tr><td>'+d.replace(/-/g,"/")+"</td><td>"+D[d][0]+"</td><td>"+D[d][1]+"</td><td>"+(D[d][0]+D[d][1])+"</td></tr>").join(""):'<tr><td colspan="4" class="l" style="color:var(--mu)">아직 체크한 항목이 없습니다</td></tr>')+"</table>";
+  $("tbl").innerHTML=h}
+// ---- plan view
+const PV={s:0,ox:0,oy:0};
+function planFit(){const c=$("pc"),w=c.clientWidth,h=c.clientHeight;let a=1e9,b=1e9,A=-1e9,B=-1e9;OB.forEach(o=>{if(o.pl){a=Math.min(a,o.pl[0],o.pl[2]);A=Math.max(A,o.pl[0],o.pl[2]);b=Math.min(b,o.pl[1],o.pl[3]);B=Math.max(B,o.pl[1],o.pl[3])}});
+  PV.s=Math.min((w-70)/(A-a),(h-50)/(B-b));PV.ox=w/2-(a+A)/2*PV.s;PV.oy=h/2-(b+B)/2*PV.s}
+function plan(){const c=$("pc");if(!c||!OB.length||$("bt").classList.contains("off"))return;const r=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+  if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r);if(!PV.s||PV.w!==w||PV.h!==h){planFit();PV.w=w;PV.h=h}}
+  const g=c.getContext("2d");g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);const X=x=>x*PV.s+PV.ox,Y=z=>z*PV.s+PV.oy,f=x=>FL<0||x.fl===FL;
+  g.strokeStyle="#d9dde5";g.lineWidth=1;g.fillStyle="#9aa1ad";g.font="10px sans-serif";g.textAlign="center";g.textBaseline="middle";
+  (META.grid||[]).forEach(q=>{g.beginPath();g.moveTo(X(q[1]),Y(q[2]));g.lineTo(X(q[3]),Y(q[4]));g.stroke();g.fillText(q[0],X(q[1])+(q[1]===q[3]?0:-12),Y(q[2])+(q[1]===q[3]?-8:0))});
+  g.lineCap="butt";OB.forEach(o=>{if(o.k!==1||!o.pl||!f(o))return;const d=o.j.filter(j=>W[j.key]).length;g.strokeStyle=!o.j.length?"#c9cdd6":d===0?"#8fb0ee":d===o.j.length?"#4cc27a":"#e6c229";g.lineWidth=Math.max(1,Math.min(o.pl[4],.6)*PV.s);g.beginPath();g.moveTo(X(o.pl[0]),Y(o.pl[1]));g.lineTo(X(o.pl[2]),Y(o.pl[3]));g.stroke()});
+  g.fillStyle="#565c68";OB.forEach(o=>{if(o.k!==0||!o.pl)return;const cx=(o.pl[0]+o.pl[2])/2,cz=(o.pl[1]+o.pl[3])/2,s=Math.max(3,.55*PV.s);g.fillRect(X(cx)-s/2,Y(cz)-s/2,s,s)});
+  const rg=Math.max(1.6,Math.min(.12*PV.s,5)),rj=Math.max(2,Math.min(.16*PV.s,6));
+  GP.forEach(q=>{if(!f(q))return;g.fillStyle=W[q.key]?"#16a34a":"#f59e0b";g.fillRect(X(q.x)-rg,Y(q.z)-rg,rg*2,rg*2)});
+  JN.forEach(q=>{if(!f(q))return;g.fillStyle=W[q.key]?"#16a34a":"#ef4444";g.beginPath();g.arc(X(q.x),Y(q.z),rj,0,6.3);g.fill()})}
+function focus3d(q){const o=cam.position.clone().sub(ctl.target).setLength(9);ctl.target.set(q.x,q.y,q.z);cam.position.copy(ctl.target).add(o);ctl.update();need=1}
+function planInit(){const c=$("pc");let dg=null;
+  c.addEventListener("wheel",e=>{e.preventDefault();const r=c.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,k=e.deltaY<0?1.2:1/1.2;PV.ox=mx-(mx-PV.ox)*k;PV.oy=my-(my-PV.oy)*k;PV.s*=k;plan()},{passive:false});
+  c.addEventListener("pointerdown",e=>{dg={x:e.clientX,y:e.clientY,ox:PV.ox,oy:PV.oy,mv:0};c.setPointerCapture(e.pointerId)});
+  c.addEventListener("pointermove",e=>{if(!dg)return;const dx=e.clientX-dg.x,dy=e.clientY-dg.y;dg.mv=Math.max(dg.mv,Math.hypot(dx,dy));if(dg.mv>4){PV.ox=dg.ox+dx;PV.oy=dg.oy+dy;plan()}});
+  c.addEventListener("pointerup",e=>{if(dg&&dg.mv<=4){const r=c.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let b=null,bd=14*14;GP.concat(JN).forEach(q=>{if(FL>=0&&q.fl!==FL)return;const d=(q.x*PV.s+PV.ox-mx)**2+(q.z*PV.s+PV.oy-my)**2;if(d<bd){bd=d;b=q}});
+    if(b)focus3d(b);else{const x=(mx-PV.ox)/PV.s,z=(my-PV.oy)/PV.s;focus3d({x,y:ctl.target.y,z})}}dg=null})}
 // ---- data sync
 let pend=0;
 async function pull(){if(pend)return;try{const r=await fetch(FB+"/j.json");if(!r.ok)throw 0;const d=await r.json()||{};if(pend)return;const a=JSON.stringify(d);if(a!==pull.l){pull.l=a;W=d;colorAll()}$("st").textContent=""}catch(e){$("st").textContent="⚠ 서버 연결 안 됨"}}
@@ -104,20 +146,20 @@ function tip(x,y){const e=$("tip"),b=pick(x,y);if(!b){e.style.display="none";ret
 async function init(){
   const [mj,bb]=await Promise.all([fetch("weld/weld.json?v="+V).then(r=>r.json()),fetch("weld/weld.bin?v="+V).then(r=>r.arrayBuffer())]);
   const raw=await gunzip(bb);META=mj;META.P=new Uint16Array(raw,0,mj.V*3);META.I=new Uint16Array(raw,mj.io,mj.I);
-  OB=mj.o.map(a=>({t:"o",guid:a[0],mark:a[1],name:a[2],prof:a[3],fl:a[4],k:a[5],vS:a[6],vN:a[7],iS:a[8],iN:a[9],j:[]}));
-  GP=mj.g.map(a=>({t:"g",key:"g_"+key(a[0]),mark:a[1],fl:a[2],vS:a[3],vN:a[4],iS:a[5],iN:a[6]}));
+  OB=mj.o.map(a=>({t:"o",guid:a[0],mark:a[1],name:a[2],prof:a[3],fl:a[4],k:a[5],vS:a[6],vN:a[7],iS:a[8],iN:a[9],pl:a[10],j:[]}));
+  GP=mj.g.map(a=>({t:"g",key:"g_"+key(a[0]),mark:a[1],fl:a[2],vS:a[3],vN:a[4],iS:a[5],iN:a[6],x:a[7],y:a[8],z:a[9]}));
   JN=mj.j.map(a=>{const m=OB[a[0]],c=a[1]>=0?OB[a[1]]:null,j={t:"j",m,c,fl:a[7],nb:a[6],key:"b_"+key(a[5]),x:a[2],y:a[3],z:a[4]};m.j.push(j);return j});
   scene=new THREE.Scene();scene.background=new THREE.Color("#eef0f4");
   scene.add(new THREE.HemisphereLight(0xffffff,0x9aa0aa,1.5));const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(.5,1,.3);scene.add(dl);
   GRP.C=mkMesh(OB.filter(o=>o.k===0));
-  [0,1].forEach(f=>{GRP["A"+f]=mkMesh(OB.filter(o=>o.k!==0&&o.fl===f));const g=GP.filter(o=>o.fl===f);if(g.length)GRP["G"+f]=mkMesh(g,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});const j=JN.filter(o=>o.fl===f);if(j.length)GRP["J"+f]=mkJoints(j)});
+  [0,1].forEach(f=>{GRP["A"+f]=mkMesh(OB.filter(o=>o.k!==0&&o.fl===f));const g=GP.filter(o=>o.fl===f);if(g.length)GRP["G"+f]=mkMesh(g,{basic:1}),GRP["G"+f].add(new THREE.LineSegments(new THREE.EdgesGeometry(GRP["G"+f].geometry,30),new THREE.LineBasicMaterial({color:0x3a2a00})));const j=JN.filter(o=>o.fl===f);if(j.length)GRP["J"+f]=mkJoints(j)});
   Object.values(GRP).forEach(m=>scene.add(m));
   const box=new THREE.Box3().setFromObject(GRP.A1||GRP.C),c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3());
   rnd=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:QS.has("shot")});rnd.setPixelRatio(Math.min(devicePixelRatio,2));$("cv").appendChild(rnd.domElement);
   cam=new THREE.PerspectiveCamera(40,1,.5,2000);cam.position.set(c.x-s.x*.55,c.y+s.x*.6,c.z+s.z*1.05);
-  ctl=new OrbitControls(cam,rnd.domElement);ctl.target.copy(c);ctl.zoomToCursor=true;ctl.update();ctl.addEventListener("change",()=>need=1);
-  const rs=()=>{const w=innerWidth,h=innerHeight-$("top").offsetHeight;$("cv").style.top=$("top").offsetHeight+"px";rnd.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();need=1};addEventListener("resize",rs);rs();
-  colorAll();$("load").style.display="none";
+  ctl=new OrbitControls(cam,rnd.domElement);ctl.target.copy(c);ctl.zoomToCursor=true;ctl.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.PAN,RIGHT:THREE.MOUSE.PAN};rnd.domElement.addEventListener("auxclick",e=>e.preventDefault());rnd.domElement.addEventListener("mousedown",e=>{e.button===1&&e.preventDefault()});ctl.update();ctl.addEventListener("change",()=>need=1);
+  const rs=()=>{const bh=$("bt").classList.contains("off")?0:$("bt").offsetHeight,w=innerWidth,h=Math.max(80,innerHeight-$("top").offsetHeight-bh);$("cv").style.top=$("top").offsetHeight+"px";$("cv").style.bottom=bh+"px";$("toast").style.bottom=(bh+22)+"px";$("lg").style.top=($("top").offsetHeight+10)+"px";rnd.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();plan();need=1};addEventListener("resize",rs);rs();
+  planInit();colorAll();$("load").style.display="none";$("btg").onclick=()=>{$("bt").classList.toggle("off");$("btg").classList.toggle("on",!$("bt").classList.contains("off"));rs()};let DIM=0;$("dim").onclick=()=>{DIM=!DIM;$("dim").classList.toggle("on",DIM);["C","A0","A1"].forEach(k=>{const m=GRP[k];if(m){m.material.transparent=DIM;m.material.opacity=DIM?.18:1;m.material.depthWrite=!DIM;m.material.needsUpdate=true}});need=1};
   (function loop(){requestAnimationFrame(loop);if(need){need=0;rnd.render(scene,cam)}})();
   // double click / double tap
   let dn=null,last=null,ht=0;const el=rnd.domElement;
