@@ -80,7 +80,7 @@ function hv(k){var d=cur(),h=d.h||{};if(h[k]!=null)return h[k];if(k==="date"){va
 function pv(i,j){var d=cur(),p=d.p;if(p&&p[i]&&p[i][j]!=null)return p[i][j];if(DEF.p&&DEF.p[i]&&DEF.p[i][j]!=null&&(j===0||j===2))return DEF.p[i][j];return j===0?PDEF[i][0]:j===2?PDEF[i][1]:""}
 function subj(){var l=wlab(WID);return l.m+"월 "+l.n+"주차 주간공정회의"}
 /* text of one block: stored (edited) text wins, else automatic lines */
-function blk(sec,part){var d=cur(),s=d.s&&d.s[sec.id],v=s&&s[part];if(v!=null)return{t:v,ed:1};if(sec.id==="etc"){var E=autoLines(WID).etc.concat(autoLines(addD(WID,7)).etc);return{t:E.filter(function(x,i){return E.indexOf(x)===i}).join("\n"),ed:0}}if(!sec.pl)return{t:"",ed:0};var W0=part==="a"?WID:addD(WID,7),A=autoLines(W0)[sec.id]||[];if(!A.length){var n=nextIn(sec.id,addD(W0,6));if(n)A=[n]}return{t:A.join("\n"),ed:0}}
+function blk(sec,part){var d=cur(),s=d.s&&d.s[sec.id],v=s&&s[part];if(v!=null)return{t:v,ed:1};if(sec.id==="etc"){var E=autoLines(WID).etc.concat(autoLines(addD(WID,7)).etc);return{t:E.filter(function(x,i){return E.indexOf(x)===i}).join("\n"),ed:0}}if(!sec.pl)return{t:"",ed:0};if(part==="c"){var A0=autoLines(WID)[sec.id]||[],A1=autoLines(addD(WID,7))[sec.id]||[],n=A0.length&&A1.length?"":nextIn(sec.id,addD(WID,13));return{t:n,ed:0}}var W0=part==="a"?WID:addD(WID,7),A=autoLines(W0)[sec.id]||[];return{t:A.join("\n"),ed:0}}
 /* no plan in that week: earliest coming plan bar of the trade */
 function nextIn(sid,after){if(!CFG||!CFG.w)return"";var R={},b=null;CFG.w.forEach(function(r){R[r.id]=r});
  for(var id in EV){var e=EV[id];if(!e||!e.w||!e.t||!e.s||e.s<=after)continue;var r=R[e.w];if(!r||r.a==="Milestone"||secOfRow(r)!==sid)continue;if(!b||e.s<b.s||(e.s===b.s&&(e.lw|0)<(b.lw|0)))b=e}
@@ -94,8 +94,8 @@ function render(){var l=wlab(WID),h="",i;
  $("pt").innerHTML=h;$("subj").textContent=subj();
  var cols={L:"<span class='cl'>회의내용</span>",R:"<div style='height:37px'></div>"};
  SEC.forEach(function(s){var x="<div class='sec'><h3><b>■ "+s.t+"</b></h3>";
-  (s.pl?[["a","◆ 금주계획"],["b","◆ 차주계획"]]:[["a",""]]).forEach(function(p){var b=blk(s,p[0]);
-   if(p[1])x+="<h4>"+p[1]+(b.ed?"<span class='ed' data-rs='"+s.id+","+p[0]+"' title='누르면 주간공정표 내용으로 되돌립니다'>직접 입력 ↺</span>":(s.id==="mep"?"":"<span class='au' title='주간공정표 「계획」에서 자동으로 들어온 내용입니다'>자동</span>"))+"</h4>";
+  (s.pl?[["a","◆ 금주계획"],["b","◆ 차주계획"],["c","◆ 추후계획"]]:[["a",""]]).forEach(function(p){var b=blk(s,p[0]);
+   if(p[1])x+="<h4>"+p[1]+(b.ed?"<span class='ed' data-rs='"+s.id+","+p[0]+"' title='누르면 주간공정표 내용으로 되돌립니다'>직접 입력 ↺</span>":(s.id==="mep"?"":"<span class='au' title='"+(p[0]==="c"?"금주나 차주에 계획이 없을 때 주간공정표의 가장 가까운 다음 계획이 자동으로 들어옵니다":"주간공정표 「계획」에서 자동으로 들어온 내용입니다")+"'>자동</span>"))+"</h4>";
    x+="<textarea class='f' rows='1' data-s='"+s.id+","+p[0]+"' placeholder='"+(s.pl?"":"내용을 입력하세요 (한 줄에 한 건)")+"'>"+esc(b.t)+"</textarea>"});
   cols[s.col]+=x+"</div>"});
  $("colL").innerHTML=cols.L;$("colR").innerHTML=cols.R;document.querySelectorAll("textarea.f").forEach(fit);
@@ -147,7 +147,7 @@ function xls(){if(!window.ExcelJS){toast("엑셀 도구를 불러오는 중입�
  function un(t){var n=0;for(var k=0;k<t.length;k++)n+=t.charCodeAt(k)>255?2:1.05;return n}
  function wrapL(t,cap){var out=[],c9=cap*11/9;if(un(t)<=c9)return[t];while(un(t)>c9){var k=t.length,cut=-1;while(k>0&&un(t.slice(0,k))>c9)k--;cut=t.lastIndexOf(" ",k);if(cut<k*.5)cut=k;out.push(t.slice(0,cut));t="   "+t.slice(cut).replace(/^\s+/,"")}out.push(t);return out.map(function(x){var s=new String(x);s.sz=9;return s})}
  var col={L:[],R:[]};SEC.forEach(function(s){var L=col[s.col],any=0,rows=[];
-  (s.pl?[["a","◆ 금주계획"],["b","◆ 차주계획"]]:[["a",""]]).forEach(function(p){var ls=blk(s,p[0]).t.split("\n").map(function(x){return x.replace(/\s+$/,"")}).filter(function(x){return x.trim()});if(!ls.length)return;any=1;if(p[1])rows.push([p[1],0]);ls.forEach(function(x){wrapL(x,s.col==="L"?43:46).forEach(function(y){rows.push([String(y),0,y.sz])})})});
+  (s.pl?[["a","◆ 금주계획"],["b","◆ 차주계획"],["c","◆ 추후계획"]]:[["a",""]]).forEach(function(p){var ls=blk(s,p[0]).t.split("\n").map(function(x){return x.replace(/\s+$/,"")}).filter(function(x){return x.trim()});if(!ls.length)return;any=1;if(p[1])rows.push([p[1],0]);ls.forEach(function(x){wrapL(x,s.col==="L"?43:46).forEach(function(y){rows.push([String(y),0,y.sz])})})});
   if(!any&&s.pl&&s.id==="mep")return;L.push(["■ "+s.t,1]);rows.forEach(function(x){L.push(x)});L.push(["",0])});
  var n=Math.max(25,col.L.length,col.R.length),R0=22,last=R0+n-1;
  for(i=0;i<n;i++){var rr=R0+i;ws.getRow(rr).height=21.6;[["L",2],["R",6]].forEach(function(q){var x=col[q[0]][i];if(!x||!x[0])return;var cell=put(rr,q[1],x[0],9,"left");if(x[1]){var fl={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFFF00"}};cell.fill=fl;C(rr,q[1]+1).fill=fl}})}
