@@ -375,12 +375,12 @@ function fcCalc(){if(FCR)return FCR;var P=FCD.prod,L=FCD.pin;if(!P||!L)return nu
  var zones={};R.forEach(function(r){var z=yZone(r),kd=yKind(r);if(!r.d)return;(zones[z]||(zones[z]=[])).push(r);
   var B=(byRow[r.id]||[]).sort(function(a,b){return a.s<b.s?-1:1}),G=B.filter(function(b){return!/B\d+F|지하\s*\d/.test(b.t)}),o=(G.some(function(b){return b.t.indexOf(z)>=0})&&(G=G.filter(function(b){return!b.t||b.t.indexOf(z)>=0})),0)||{r:r,z:z,k:kd,act:[],st:"",ps:"",pe:"",fs:"",fe:"",df:null,why:"",bars:B,grp:G};res.rows[r.id]=o;
   /* actual segments */
-  var ds=[];if(kd==="s"){for(k in P.s||{}){var p=k.split("|");if(p[1]===z)ds.push([p[0],P.s[k][2]||"",P.s[k][1]||0,P.s[k][0]||0])}o.act=fcSeg(ds).map(function(g){g.t="실행 "+Math.round(g.n)+"EA · "+(g.q/1e3).toFixed(1)+"t";return g})}
+  var ds=[];if(kd==="s"){var TS=(P.t&&P.t.s)||{},bk=[];for(k in TS){var p=k.split("|");if(p[1]===z&&p[2]==="지상1층")ds.push([p[0],TS[k][2]||"",TS[k][1]||0,TS[k][0]||0])}for(k in P.s||{}){var pb=k.split("|");if(pb[1]!==z)continue;var m=TS[k+"|지상1층"],n=(P.s[k][0]||0)-(m?m[0]||0:0),q=(P.s[k][1]||0)-(m?m[1]||0:0);if(n>0&&q>1)bk.push([pb[0],P.s[k][2]||"",q,n])}o.act=fcSeg(ds).map(function(g){g.t="실행 "+Math.round(g.n)+"EA · "+(g.q/1e3).toFixed(1)+"t";return g});var mem=o.act.slice();fcSeg(bk).forEach(function(g){g.t="실행(브라켓·거셋) "+Math.round(g.n)+"EA";g.sub=1;o.act.push(g)});o.actM=mem}
   else if(kd==="k"){for(k in P.k||{}){var p2=k.split("|");if(p2[1]===z)ds.push([p2[0],P.k[k][2]||"",P.k[k][1]||0,P.k[k][0]||0])}o.act=fcSeg(ds).map(function(g){g.t="실행 "+Math.round(g.q).toLocaleString()+"㎡";return g})}
   else if(kd==="c"){o.act=fcSeg(cZd[z]||[]).map(function(g){g.t="실행 "+Math.round(g.n)+"명·일";return g});for(k in P.f||{}){var f=P.f[k];if(String(f[6]||"").split(",").indexOf(z)>=0)o.act.push({s:f[0],e:f[0],t:"타설",pour:1})}}
   else if(kd==="w"||kd==="x"){var nm=kd==="w"?"철골용접":"터파기";lab.forEach(function(x){if(x.e===nm&&x.z&&x.z.indexOf(z)>=0)ds.push([x.d,"",0,x.n||0])});o.act=fcSeg(ds).map(function(g){g.t="실행 "+Math.round(g.n)+"명·일";return g})}
   if(!G.length)return;o.ps=G[0].s;o.pe=G.reduce(function(m,b){return b.e>m?b.e:m},"");
-  var aS=o.act.length?o.act.reduce(function(m,a){return a.s<m?a.s:m},"9"):"",aE=o.act.length?o.act.reduce(function(m,a){return a.e>m?a.e:m},""):"";o.as=aS;o.ae=aE;
+  var AM=o.actM||o.act,aS=AM.length?AM.reduce(function(m,a){return a.s<m?a.s:m},"9"):"",aE=AM.length?AM.reduce(function(m,a){return a.e>m?a.e:m},""):"";o.as=aS;o.ae=aE;
   var tot=0,done=0,rate=0,unit="",basis="";
   if(kd==="s"){var t=rsum(P.r&&P.r.s,z);tot=t[1];done=t[3];rate=sProd*sCrew;unit="t";basis="생산성 "+(sProd/1e3).toFixed(2)+"t/인·일 × 최근 투입 "+sCrew.toFixed(1)+"명";o.q=[tot/1e3,done/1e3,"t"];if(t[0]&&t[2]>=t[0])done=tot}
   else if(kd==="k"){var t2=rsum(P.r&&P.r.k,z);tot=t2[1];done=t2[3];rate=kProd*kCrew;basis="생산성 "+kProd.toFixed(1)+"㎡/인·일 × 최근 투입 "+kCrew.toFixed(1)+"명";o.q=[tot,done,"㎡"];if(t2[0]&&t2[2]>=t2[0])done=tot}
