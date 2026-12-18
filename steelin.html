@@ -284,10 +284,11 @@ function exportXl(){st("엑셀 만드는 중…");need("exceljs.min.js",function
 /* PDF: 인쇄용 화면(구역별 현황 → 층별 평면도 → 일자별)을 만들어 인쇄 창을 연다. "PDF로 저장"을 고르면 파일이 된다 */
 function exportPdf(){var Z=zoneData(0),h="<h1>철골 반입 현황</h1><div class='mu'>"+iso(new Date())+" 기준 · 주부재(브라켓·앵글 제외) · 수량은 개수, 괄호 안은 중량(t)</div><h2>구역별 현황</h2>"+$("zt").innerHTML;
   var keep=$("zk").value;if(keep!=="0"){$("zk").value="0";drawZone();h=h.replace(/<h2>구역별 현황<\/h2>[\s\S]*$/,"<h2>구역별 현황</h2>"+$("zt").innerHTML);$("zk").value=keep;drawZone()}
-  var col=["#d5d5d2","#e8801a","#2f9a5c","#2f86a3"];
+  /* PDF 평면도: 이번에 들어온(반입·대기) 부재에만 색을 넣고, 이미 설치가 끝난 부재는 색 없이 테두리만, 미반입은 옅은 회색 */
+  var col=["#e4e4e1","#e8801a","#fff","#fff"],PN=["미반입","반입(설치 전)","설치 완료","설치 완료"];
   S.floors.forEach(function(f,fi){var gset={};P.forEach(function(p){if(p.fi===fi&&!KD(p))gset[p.grp||0]=1});var gl=Object.keys(gset).map(Number).sort();gl.forEach(function(gi){var g="",cnt=[0,0,0,0];S.grid.forEach(function(q){var v=q[1]===q[3];g+='<line x1="'+q[1]+'" y1="'+q[2]+'" x2="'+q[3]+'" y2="'+q[4]+'" stroke="#999" stroke-width=".05" stroke-dasharray=".6 .4"/><text x="'+(v?q[1]:VB0[0]+2)+'" y="'+(v?VB0[1]+2:q[2])+'" font-size="1.5" fill="#555" text-anchor="middle" dominant-baseline="middle">'+q[0]+"</text>"});
-    P.forEach(function(p){if(p.fi!==fi||KD(p)||(p.grp||0)!==gi||p.pts.length<6)return;var s=stOf(p),pt="";cnt[s]++;for(var k=0;k<p.pts.length;k+=2)pt+=p.pts[k]+","+p.pts[k+1]+" ";g+='<polygon points="'+pt+'" fill="'+col[s]+'" stroke="#fff" stroke-width=".04"/>'});
-    h+='<div class="pg"><h2>평면도 · '+esc(f.label)+(gl.length>1?" · "+GN[gi]:"")+" &nbsp; "+[0,1,2,3].map(function(s){return'<span class="chip" style="background:'+col[s]+";color:"+(s?"#fff":"#111")+'">'+SN[s]+" "+cnt[s]+"</span>"}).join(" ")+'</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="'+VB0.join(" ")+'">'+g+"</svg></div>"})});
+    P.forEach(function(p){if(p.fi!==fi||KD(p)||(p.grp||0)!==gi||p.pts.length<6)return;var s=stOf(p),pt="";cnt[s]++;for(var k=0;k<p.pts.length;k+=2)pt+=p.pts[k]+","+p.pts[k+1]+" ";g+='<polygon points="'+pt+'" fill="'+col[s]+'" stroke="'+(s>1?"#9a9a9a":s?"#b65f0c":"#c4c4c0")+'" stroke-width="'+(s>1?".06":".04")+'"/>'});
+    h+='<div class="pg"><h2>평면도 · '+esc(f.label)+(gl.length>1?" · "+GN[gi]:"")+" &nbsp; "+[[0,cnt[0]],[1,cnt[1]],[2,cnt[2]+cnt[3]]].map(function(a){var s=a[0];return'<span class="chip" style="-webkit-print-color-adjust:exact;print-color-adjust:exact;background:'+col[s]+";border:1px solid "+(s>1?"#9a9a9a":col[s])+";color:"+(s===1?"#fff":"#111")+'">'+PN[s]+" "+a[1]+"</span>"}).join(" ")+'</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="'+VB0.join(" ")+'">'+g+"</svg></div>"})});
   if(Z.days.length)h+='<div class="pg"><h2>일자별 반입·설치</h2>'+$("dt").innerHTML+"</div>";
   $("pr").innerHTML=h;st("인쇄 창에서 「PDF로 저장」을 고르세요");setTimeout(function(){window.print()},300)}
 
