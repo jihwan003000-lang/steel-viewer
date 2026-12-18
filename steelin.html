@@ -33,7 +33,7 @@ details{border:1px solid var(--ln);border-radius:6px;margin:6px 0;padding:6px 10
 <div class="mu sm">반입 리스트(송장·출하 목록)를 PDF·사진·엑셀·붙여넣기로 넣으면 3D 현황 모델의 부호와 맞춰 봅니다. 아래 표에서 수량을 확인한 뒤 저장하면 평면도와 구역별 현황에 반영됩니다.</div>
 <div class="row"><label>반입일 <input type="date" id="d"></label><label>반입 구역 <select id="zn"><option value="">구역 지정 안 함</option></select></label><label>비고 <input type="text" id="n" placeholder="예: 차량 3대" style="width:180px"></label></div>
 <div class="mu sm">리스트에 구역이 없으므로 「반입 구역」을 고르면 같은 부호가 여러 구역에 있을 때 그 구역의 부재부터 반입된 것으로 표시합니다. 한 리스트에 여러 구역이 섞였으면 구역별로 나눠 저장하세요.</div>
-<div class="row"><label>주요 자재 알림 <select id="ml"></select></label><span class="mu sm">저장하면 메인 페이지 「주요 자재 알림」에도 반입 완료로 올라갑니다. 예정해 둔 줄이 있으면 그 줄을 고르세요.</span></div>
+<div class="row"><label>주요 자재 알림 <select id="ml"></select></label><span class="mu sm">저장하면 메인 페이지 「주요 자재 알림」의 고른 줄 비고에 반입 내역이 적힙니다(없으면 새 줄). 「반입 완료」 체크는 자동으로 하지 않으니 알림에서 직접 체크하세요.</span></div>
 <div class="row"><label class="btn g">📷 사진·캡처에서 읽기<input type="file" id="fimg" accept="image/*" multiple hidden></label><label class="btn g">📑 PDF 파일에서 읽기<input type="file" id="fpdf" accept="application/pdf,.pdf" multiple hidden></label><label class="btn g">📄 엑셀 파일에서 읽기<input type="file" id="fxl" accept=".xlsx" hidden></label><span class="mu sm" id="rd"></span></div>
 <textarea id="tx" placeholder="여기에 반입 리스트를 붙여 넣거나 직접 적어도 됩니다. 한 줄에 부호와 수량 (예: 1G001 2)&#10;수량이 없으면 1개로 봅니다. 사진·엑셀에서 읽은 글자도 여기에 들어오니 틀린 곳을 고칠 수 있습니다."></textarea>
 <div class="row"><span class="btn" id="parse">부호 맞춰 보기</span><span class="btn g" id="clr">지우기</span><label class="sm"><input type="checkbox" id="exi" checked style="width:16px;height:16px"> 이미 설치된 부재는 제외</label></div>
@@ -166,9 +166,9 @@ function save(){var it=DRAFT.rows.filter(function(x){return x[1]>0}).map(functio
     /* 주요 자재 알림에 올린다: 수량 = 중량(t), 부재 개수 = 주부재 개수(없으면 전체), 구간 = 가장 많이 들어온 구역 */
     var ps=P.filter(function(p){return p.did===id}),main=ps.filter(function(p){return!KD(p)}),zc={},kg=0;it.forEach(function(x){kg+=x[2]||BM[x[0]][0].kg0*x[1]});(main.length?main:ps).forEach(function(p){if(p.z)zc[p.z]=(zc[p.z]||0)+1});
     var zs=Object.keys(zc).sort(function(a,b){return zc[b]-zc[a]});if(zsel){zs=zs.filter(function(z){return z!==zsel});zs.unshift(zsel)}var q=Math.round(kg)/1000,cnt=main.length||ps.length||it.reduce(function(n,x){return n+x[1]},0),note="철골 반입 관리에서 입력"+(o.n?" · "+o.n:"");
-    if(pick&&ML[pick]){var r=ML[pick],u={c:true,n:(r.n?r.n+" / ":"")+fd(d)+" 반입 "+cnt+"개 "+q+"t"};if(r.q==null)u.q=q;if(r.p==null)u.p=cnt;/* 지울 때 되돌릴 수 있게 고치기 전 값을 적어 둔다 */var mo={};for(var uk in u)if(uk!=="c")mo[uk]=r[uk]==null?"":r[uk];Object.assign(r,u);o.ml=pick;o.mo=mo;
+    if(pick&&ML[pick]){var r=ML[pick],u={n:(r.n?r.n+" / ":"")+fd(d)+" 반입 "+cnt+"개 "+q+"t"};if(r.q==null)u.q=q;if(r.p==null)u.p=cnt;/* 지울 때 되돌릴 수 있게 고치기 전 값을 적어 둔다 */var mo={};for(var uk in u)if(uk!=="c")mo[uk]=r[uk]==null?"":r[uk];Object.assign(r,u);o.ml=pick;o.mo=mo;
       return put("mlog/rows/"+encodeURIComponent(pick),"PATCH",u).then(function(){return put("sin/rows/"+id,"PATCH",{ml:pick,mo:mo})})}
-    var mid="m_sin_"+id,row={z:(zs[0]||"철골")+(!zsel&&zs.length>1?" 외 "+(zs.length-1)+"구역":"")+" 반입",m:"철골",d:d,q:q,p:cnt,c:true,n:note};ML[mid]=row;o.ml=mid;o.mn=1;
+    var mid="m_sin_"+id,row={z:(zs[0]||"철골")+(!zsel&&zs.length>1?" 외 "+(zs.length-1)+"구역":"")+" 반입",m:"철골",d:d,q:q,p:cnt,n:note};ML[mid]=row;o.ml=mid;o.mn=1;
     return put("mlog/rows/"+mid,"PUT",row).then(function(){return put("sin/rows/"+id,"PATCH",{ml:mid,mn:1})})})
   .then(function(){drawMl();st("저장됨 · 주요 자재 알림에도 올렸습니다");show("log")}).catch(function(){st(D[id]?"반입 기록은 저장했지만 주요 자재 알림에 올리지 못했습니다":"저장 실패 — 연결을 확인하세요","#ff7369")})}
 /* 엑셀: 머리글에 "수량"·"부호" 칸이 있으면 그 칸을 쓰고, 없으면 줄 글자를 그대로 넘긴다 */
@@ -319,7 +319,7 @@ $("lg2").addEventListener("click",function(e){var p=e.target.getAttribute("data-
   if(rm&&confirm("이 반입 기록을 삭제할까요? 평면도·현황과 주요 자재 알림에서도 빠집니다.")){st("삭제 중…");var old=D[rm]||{};fetch(B+"sin/rows/"+rm+".json",{method:"DELETE"}).then(function(r){if(!r.ok)throw 0;delete D[rm];refresh();st("삭제됨");
     /* 주요 자재 알림: 이 기록이 만든 줄은 지우고, 예정 줄에 연결했던 것은 반입 완료 표시만 푼다 */
     if(!old.ml)return;if(old.mn){delete ML[old.ml];return fetch(B+"mlog/rows/"+encodeURIComponent(old.ml)+".json",{method:"DELETE"})}
-    var back={c:null},mo=old.mo||{};for(var k in mo)back[k]=mo[k]===""?null:mo[k];if(ML[old.ml])for(k in back){if(back[k]==null)delete ML[old.ml][k];else ML[old.ml][k]=back[k]}return fetch(B+"mlog/rows/"+encodeURIComponent(old.ml)+".json",{method:"PATCH",body:JSON.stringify(back)})}).then(drawMl).catch(function(){st("삭제 실패 — 연결을 확인하세요","#ff7369")})}});
+    /* 반입 완료 체크는 사람이 직접 하므로 건드리지 않는다 */var back={},mo=old.mo||{};for(var k in mo)back[k]=mo[k]===""?null:mo[k];if(ML[old.ml])for(k in back){if(back[k]==null)delete ML[old.ml][k];else ML[old.ml][k]=back[k]}if(!Object.keys(back).length)return;return fetch(B+"mlog/rows/"+encodeURIComponent(old.ml)+".json",{method:"PATCH",body:JSON.stringify(back)})}).then(drawMl).catch(function(){st("삭제 실패 — 연결을 확인하세요","#ff7369")})}});
 
 /* ───── 공통 ───── */
 function refresh(){var L=alloc(),zf=$("zf").options.length?$("zf").value:"*",lf=$("lf").value;
