@@ -36,7 +36,7 @@ details{border:1px solid var(--ln);border-radius:6px;margin:6px 0;padding:6px 10
 <div class="row"><label>주요 자재 알림 <select id="ml"></select></label><span class="mu sm">저장하면 메인 페이지 「주요 자재 알림」에도 반입 완료로 올라갑니다. 예정해 둔 줄이 있으면 그 줄을 고르세요.</span></div>
 <div class="row"><label class="btn g">📷 사진·캡처에서 읽기<input type="file" id="fimg" accept="image/*" multiple hidden></label><label class="btn g">📑 PDF 파일에서 읽기<input type="file" id="fpdf" accept="application/pdf,.pdf" multiple hidden></label><label class="btn g">📄 엑셀 파일에서 읽기<input type="file" id="fxl" accept=".xlsx" hidden></label><span class="mu sm" id="rd"></span></div>
 <textarea id="tx" placeholder="여기에 반입 리스트를 붙여 넣거나 직접 적어도 됩니다. 한 줄에 부호와 수량 (예: 1G001 2)&#10;수량이 없으면 1개로 봅니다. 사진·엑셀에서 읽은 글자도 여기에 들어오니 틀린 곳을 고칠 수 있습니다."></textarea>
-<div class="row"><span class="btn" id="parse">부호 맞춰 보기</span><span class="btn g" id="clr">지우기</span></div>
+<div class="row"><span class="btn" id="parse">부호 맞춰 보기</span><span class="btn g" id="clr">지우기</span><label class="sm"><input type="checkbox" id="exi" checked style="width:16px;height:16px"> 이미 설치된 부재는 제외</label></div>
 <div id="res"></div>
 </div>
 
@@ -134,18 +134,24 @@ function parse(text){var hit={},order=[],unk={},fixed={},seen={},wt={},nolist={}
   return{rows:order.map(function(m){return[m,hit[m],wt[m]>0?Math.round(wt[m]*10)/10:0]}),unk:Object.keys(unk),fixed:fixed,nolist:nolist}}
 function delivered(m){var n=0;for(var i in D){var r=D[i];if(r&&r.it)r.it.forEach(function(x){if(x[0]===m)n+=+x[1]||0})}return n}
 function drawDraft(){var el=$("res");if(!DRAFT){el.innerHTML="";return}var R=DRAFT.rows;
-  if(!R.length){el.innerHTML='<div class="sec warn">모델의 부호와 맞는 것을 찾지 못했습니다.</div>'+(DRAFT.unk.length?'<div class="sm mu">부호처럼 보이지만 모델에 없는 것: '+esc(DRAFT.unk.join(", "))+"</div>":"");return}
+  var exn=(DRAFT.ex||[]).length?'<div class="sm warn" style="margin-top:6px">이미 설치된 부재라 입고 리스트에서 뺀 것: '+DRAFT.ex.map(function(x){return esc(x[0])+" "+x[1]+"개"}).join(", ")+" — 넣으려면 위의 「이미 설치된 부재는 제외」 체크를 푸세요.</div>":"";
+  if(!R.length){el.innerHTML=(exn?'<div class="sec">입고로 넣을 부재가 없습니다.</div>'+exn:'<div class="sec warn">모델의 부호와 맞는 것을 찾지 못했습니다.</div>')+(DRAFT.unk.length?'<div class="sm mu">부호처럼 보이지만 모델에 없는 것: '+esc(DRAFT.unk.join(", "))+"</div>":"");return}
   var tq=0,tw=0,h='<div class="sec">확인 · 부호 '+R.length+'종</div><div class="tb"><table><thead><tr><th>부호<th>종류<th>규격<th>모델의 구역<th class="r">모델 수량<th class="r">이미 반입<th class="r">이번 수량<th class="r">중량(t) <span class="mu sm">리스트의 kg → t</span><th>확인<th></tr></thead><tbody>';
   var zsel=$("zn").value,off=0;R.forEach(function(x,i){var A=BM[x[0]],had=delivered(x[0]),kg=x[2]||A[0].kg0*x[1],over=had+x[1]>A.length,zc={};A.forEach(function(p){zc[p.z||"미지정"]=1});var zl=Object.keys(zc).sort(zsort),zbad=zsel&&!zc[zsel];if(zbad)off++;tq+=x[1];tw+=kg;
     h+="<tr><td><b>"+esc(x[0])+"</b>"+(DRAFT.fixed[x[0]]?' <span class="mu sm">('+esc(DRAFT.fixed[x[0]])+" → 보정)</span>":"")+"<td>"+esc(A[0].type)+"<td>"+esc(A[0].sec)+"<td"+(zbad?' class="warn"':"")+">"+esc(zl.join(", "))+'<td class="r">'+A.length+'<td class="r">'+(had||"")+'<td class="r"><input class="q" type="number" min="0" data-i="'+i+'" value="'+x[1]+'"><td class="r">'+(DRAFT.nolist[x[0]]?'<span class="mu sm">모델 값 </span>':"")+'<input class="q" style="width:84px" type="number" min="0" step="0.001" data-w="'+i+'" value="'+tn(kg)+'"><td>'+(over?'<span class="warn">모델 수량 초과</span>':'<span class="okc">✓</span>')+'<td><span class="x" data-del="'+i+'">✕</span></tr>'});
   h+='<tr class="sum"><td colspan="6">합계<td class="r">'+tq+'<td class="r">'+tn(tw)+"<td colspan=2></tr></tbody></table></div>";
   if(DRAFT.unk.length)h+='<div class="sm warn" style="margin-top:6px">부호처럼 보이지만 모델에 없어 뺀 것: '+esc(DRAFT.unk.join(", "))+" — 글자가 잘못 읽혔으면 위 글상자에서 고치고 다시 맞춰 보세요.</div>";
+  h+=exn;
   if(off)h+='<div class="sm warn" style="margin-top:6px">고른 반입 구역('+esc(zsel)+")에 없는 부호가 "+off+"종 있습니다(빨간 구역). 이 부호들은 모델에 적힌 구역에 반입된 것으로 표시됩니다.</div>";
   h+='<div class="row"><span class="btn" id="save">반입 기록 저장 ('+tq+"개)</span></div>";el.innerHTML=h}
 $("res").addEventListener("input",function(e){var i=e.target.getAttribute("data-i"),w=e.target.getAttribute("data-w");if(w!=null){DRAFT.rows[+w][2]=Math.max(0,Math.round((+e.target.value||0)*1000));return}if(i==null)return;var x=DRAFT.rows[+i],nq=Math.max(0,Math.round(+e.target.value||0));if(x[2]&&x[1])x[2]=Math.round(x[2]/x[1]*nq*10)/10;x[1]=nq});
 $("res").addEventListener("change",function(e){if(e.target.getAttribute("data-i")!=null||e.target.getAttribute("data-w")!=null)drawDraft()});
 $("res").addEventListener("click",function(e){var d=e.target.getAttribute("data-del");if(d!=null){DRAFT.rows.splice(+d,1);drawDraft();return}if(e.target.id==="save")save()});
-$("parse").onclick=function(){DRAFT=parse($("tx").value);drawDraft()};
+/* 3D 현황에 이미 설치로 찍힌 부재는 이번 입고분일 수 없다 → 리스트에서 뺀다.
+   같은 부호가 여러 개면 아직 설치 안 된 개수까지만 남긴다(중량도 같은 비율로 줄임) */
+function dropInstalled(R){R.ex=[];if(!$("exi").checked)return R;R.rows=R.rows.filter(function(x){var A=BM[x[0]],left=A.filter(function(p){return!p.inst}).length;
+    if(x[1]<=left)return true;R.ex.push([x[0],x[1]-left,A.length]);if(!left)return false;if(x[2])x[2]=Math.round(x[2]/x[1]*left*10)/10;x[1]=left;return true});return R}
+$("parse").onclick=function(){DRAFT=dropInstalled(parse($("tx").value));drawDraft()};$("exi").onchange=function(){if($("tx").value.trim())$("parse").onclick()};
 $("clr").onclick=function(){$("tx").value="";DRAFT=null;drawDraft();$("rd").textContent=""};
 /* 주요 자재 알림(mlog)의 아직 반입 완료가 아닌 철골 줄 → 고르는 목록. 반입일과 3일 안에 하나만 있으면 그것을 미리 고른다 */
 var ML={};
