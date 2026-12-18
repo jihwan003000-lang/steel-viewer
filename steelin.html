@@ -41,7 +41,7 @@ details{border:1px solid var(--ln);border-radius:6px;margin:6px 0;padding:6px 10
 </div>
 
 <div id="v-plan" hidden>
-<div class="row"><select id="fl"></select><select id="zf"></select><select id="lf"></select><input type="text" id="q" placeholder="부호 검색 (예: 1TG001)" style="width:170px"><label class="sm"><input type="checkbox" id="lb" style="width:16px;height:16px"> 부호</label><span class="btn g" id="fit">화면 맞춤</span></div>
+<div class="row"><select id="fl"></select><select id="gp" title="지상1층은 영구부재·순레이커·역레이커가 같은 자리에 겹치므로 하나씩 봅니다"><option value="0">영구부재</option><option value="1">순레이커</option><option value="2">역레이커</option><option value="-1">전체 겹쳐 보기</option></select><select id="zf"></select><select id="lf"></select><input type="text" id="q" placeholder="부호 검색 (예: 1TG001)" style="width:170px"><label class="sm"><input type="checkbox" id="lb" style="width:16px;height:16px"> 부호</label><span class="btn g" id="fit">화면 맞춤</span></div>
 <div class="row sm" id="lg"></div>
 <div id="plan"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg><div id="info"></div></div>
 <div class="mu sm" style="margin-top:6px">바퀴·두 손가락으로 확대, 끌어서 이동, 부재를 누르면 정보가 나옵니다. 평면도에는 브라켓·앵글을 뺀 주부재만 나옵니다(브라켓 수량은 「구역별 현황」에서 봅니다). 같은 부호가 여러 개인 부재는 어느 것이 들어왔는지 알 수 없어, 먼저 설치된 것 → 구역 순서로 반입된 것으로 표시합니다.</div>
@@ -68,24 +68,24 @@ function st(t,c){$("st").textContent=t;$("st").style.color=c||""}
 function iso(x){return x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2)+"-"+("0"+x.getDate()).slice(-2)}
 function fd(s){return s?s.slice(2).replace(/-/g,"."):""}
 function dn(s){return Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5}
-function tn(kg){return(kg/1000).toFixed(1)}
+function tn(kg){return(kg/1000).toFixed(3)}
 function get(p){return fetch(B+p+".json",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function zsort(a,b){return a.localeCompare(b,"ko",{numeric:true})}
 function KD(p){return /BRACKET|ANGLE|SUPPORT/i.test(p.type)?1:0}
 
 /* 부재 목록: 모델의 부재 하나가 한 줄 */
-S.floors.forEach(function(f,fi){f.items.forEach(function(a){var p={g:a[0],mark:a[1],type:a[2],sec:a[3],kg:a[4]||0,pts:a[5],grp:a[6],fi:fi,fl:f.label};P.push(p);(BM[p.mark]=BM[p.mark]||[]).push(p)})});
+S.floors.forEach(function(f,fi){f.items.forEach(function(a){var p={g:a[0],mark:a[1],type:a[2],sec:a[3],kg:a[4]||0,kg0:a[4]||0,pts:a[5],grp:a[6],fi:fi,fl:f.label};P.push(p);(BM[p.mark]=BM[p.mark]||[]).push(p)})});
 
 /* 반입 기록을 부재에 나눠 붙인다: 같은 부호 안에서 먼저 설치된 것 → 구역 순서 */
 function alloc(){
-  P.forEach(function(p){var y=Y[encodeURIComponent(p.g)]||{};p.z=y.z||"";p.inst=y.d||"";p.din="";p.did=""});
+  P.forEach(function(p){var y=Y[encodeURIComponent(p.g)]||{};p.z=y.z||"";p.inst=y.d||"";p.din="";p.did="";p.kg=p.kg0});
   var L=Object.keys(D).map(function(i){var r=D[i];return r&&r.d?{id:i,d:r.d,t:r.t||0,it:r.it||[],z:r.z||""}:null}).filter(Boolean).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:a.t-b.t});
   /* 반입일보다 먼저 설치된 부재는 그 반입분일 수 없으므로 뒤로 미룬다(같은 부호가 모자랄 때만 채움) */
   L.forEach(function(r){r.over=[];r.ps=[];r.it.forEach(function(x){var m=x[0],q=+x[1]||0,A=BM[m];if(!A)return;
     if(!A.sorted){A.sort(function(a,b){if(!!a.inst!==!!b.inst)return a.inst?-1:1;if(a.inst!==b.inst)return a.inst<b.inst?-1:1;return zsort(a.z,b.z)||(a.g<b.g?-1:1)});A.sorted=1}
-    var n=0,i,p;/* 반입 구역을 적은 기록은 그 구역의 부재부터 */if(r.z)for(i=0;i<A.length&&n<q;i++){p=A[i];if(!p.did&&p.z===r.z&&(!p.inst||p.inst>=r.d)){p.din=r.d;p.did=r.id;r.ps.push(p);n++}}
-    for(i=0;i<A.length&&n<q;i++){p=A[i];if(!p.did&&(!p.inst||p.inst>=r.d)){p.din=r.d;p.did=r.id;r.ps.push(p);n++}}
-    for(i=0;i<A.length&&n<q;i++){p=A[i];if(!p.did){p.din=r.d;p.did=r.id;r.ps.push(p);n++}}
+    var n=0,i,p;/* 반입 구역을 적은 기록은 그 구역의 부재부터 */if(r.z)for(i=0;i<A.length&&n<q;i++){p=A[i];if(!p.did&&p.z===r.z&&(!p.inst||p.inst>=r.d)){p.din=r.d;p.did=r.id;/* 리스트에 적힌 중량이 있으면 그 값을 쓴다 */if(x[2]>0&&q)p.kg=x[2]/q;r.ps.push(p);n++}}
+    for(i=0;i<A.length&&n<q;i++){p=A[i];if(!p.did&&(!p.inst||p.inst>=r.d)){p.din=r.d;p.did=r.id;/* 리스트에 적힌 중량이 있으면 그 값을 쓴다 */if(x[2]>0&&q)p.kg=x[2]/q;r.ps.push(p);n++}}
+    for(i=0;i<A.length&&n<q;i++){p=A[i];if(!p.did){p.din=r.d;p.did=r.id;/* 리스트에 적힌 중량이 있으면 그 값을 쓴다 */if(x[2]>0&&q)p.kg=x[2]/q;r.ps.push(p);n++}}
     if(q>n)r.over.push([m,q-n])})});
   for(var m in BM)BM[m].sorted=0;
   ZN=Object.keys(P.reduce(function(o,p){o[p.z]=1;return o},{})).sort(function(a,b){return!a?1:!b?-1:zsort(a,b)});
@@ -110,7 +110,10 @@ function fix(t,line,fuzzy){if(BM[t])return t;if(t.length<4)return null;var I=nid
   if(!c.length)return null;s=c.filter(function(m){return secOk(m,line)});if(s.length===1)return s[0];
   return c.length===1&&!/\d{3}\D{1,3}\d{3}/.test(nk(line||""))?c[0]:null}
 function looks(t){return /^(?:[A-Z0-9]{1,4}-)?[0-9OIL]{0,3}[A-Z]{1,5}[0-9OQDILZSBG]{3}$/.test(t)&&/[A-Z]/.test(t)&&/\d/.test(t)}
-function parse(text){var hit={},order=[],unk={},fixed={},seen={};
+/* 리스트의 중량(kg): 부호 뒤의 숫자들 가운데 모델 중량과 가장 가까운 것(±25% 안). "2,657"·글자 인식이 쉼표를 점으로 읽은 "2.657"도 2657로 본다. 없으면 0(모델 중량을 씀) */
+function listKg(rest,m,q){var unit=BM[m][0].kg0,best=0,bd=9;if(!unit)return 0;rest.split(/\s+/).forEach(function(u){u=u.replace(/(KG|㎏)$/,"");var c=[];if(/^\d{1,3}([,.]\d{3})+$/.test(u))c.push(+u.replace(/[,.]/g,""));if(/^\d+(\.\d+)?$/.test(u))c.push(+u);
+    c.forEach(function(v){[[unit,q],[unit*q,1]].forEach(function(t){var d=Math.abs(Math.log(v/t[0]));if(v>0&&d<bd&&d<0.29){bd=d;best=v*t[1]}})})});return best}
+function parse(text){var hit={},order=[],unk={},fixed={},seen={},wt={},nolist={};
   String(text||"").split(/\r?\n/).forEach(function(raw){var line=raw.toUpperCase(),toks=line.split(/[\s,;|\t]+/).filter(Boolean);
     for(var i=0;i<toks.length;i++){var t=toks[i].replace(/^[^A-Z0-9]+|[^A-Z0-9]+$/g,"");if(t.length<4)continue;var m=BM[t]?t:null,piece=null,sm=null,src=t;
       /* 출하 리스트는 "1B013-1"처럼 부호 뒤에 낱개 번호가 붙는다(부재분리번호) → 번호를 떼고 부호를 찾고, 그 줄은 1개로 센다 */
@@ -125,20 +128,20 @@ function parse(text){var hit={},order=[],unk={},fixed={},seen={};
          규격(H400*200)·네 자리 길이·소수 중량은 건너뛰고, 짧은 부재의 길이(650)보다 수량이 작다고 본다. "3EA"처럼 단위가 붙어 있으면 그것을 쓴다 */
         for(var j=i+1;j<toks.length;j++){var u=toks[j].replace(/^[^A-Z0-9]+|[^A-Z0-9.]+$/g,"");if(BM[u]||(looks(u)&&fix(u,line)))break;var mq=/^(\d{1,3})(EA|개|본|PCS)?$/.exec(u);if(!mq||!(+mq[1]>0))continue;if(mq[2]){q=+mq[1];break}if(!q||+mq[1]<q)q=+mq[1]}
         if(!q)q=1}
-      if(!hit[m]){hit[m]=0;order.push(m)}hit[m]+=q}});
-  return{rows:order.map(function(m){return[m,hit[m]]}),unk:Object.keys(unk),fixed:fixed}}
+      if(!hit[m]){hit[m]=0;wt[m]=0;order.push(m)}hit[m]+=q;var lk=listKg(line.slice(line.indexOf(toks[i])+toks[i].length),m,q);if(!lk)nolist[m]=1;wt[m]+=lk||BM[m][0].kg0*q}});
+  return{rows:order.map(function(m){return[m,hit[m],wt[m]>0?Math.round(wt[m]*10)/10:0]}),unk:Object.keys(unk),fixed:fixed,nolist:nolist}}
 function delivered(m){var n=0;for(var i in D){var r=D[i];if(r&&r.it)r.it.forEach(function(x){if(x[0]===m)n+=+x[1]||0})}return n}
 function drawDraft(){var el=$("res");if(!DRAFT){el.innerHTML="";return}var R=DRAFT.rows;
   if(!R.length){el.innerHTML='<div class="sec warn">모델의 부호와 맞는 것을 찾지 못했습니다.</div>'+(DRAFT.unk.length?'<div class="sm mu">부호처럼 보이지만 모델에 없는 것: '+esc(DRAFT.unk.join(", "))+"</div>":"");return}
-  var tq=0,tw=0,h='<div class="sec">확인 · 부호 '+R.length+'종</div><div class="tb"><table><thead><tr><th>부호<th>종류<th>규격<th>모델의 구역<th class="r">모델 수량<th class="r">이미 반입<th class="r">이번 수량<th class="r">중량(t)<th>확인<th></tr></thead><tbody>';
-  var zsel=$("zn").value,off=0;R.forEach(function(x,i){var A=BM[x[0]],had=delivered(x[0]),kg=A[0].kg*x[1],over=had+x[1]>A.length,zc={};A.forEach(function(p){zc[p.z||"미지정"]=1});var zl=Object.keys(zc).sort(zsort),zbad=zsel&&!zc[zsel];if(zbad)off++;tq+=x[1];tw+=kg;
-    h+="<tr><td><b>"+esc(x[0])+"</b>"+(DRAFT.fixed[x[0]]?' <span class="mu sm">('+esc(DRAFT.fixed[x[0]])+" → 보정)</span>":"")+"<td>"+esc(A[0].type)+"<td>"+esc(A[0].sec)+"<td"+(zbad?' class="warn"':"")+">"+esc(zl.join(", "))+'<td class="r">'+A.length+'<td class="r">'+(had||"")+'<td class="r"><input class="q" type="number" min="0" data-i="'+i+'" value="'+x[1]+'"><td class="r">'+tn(kg)+"<td>"+(over?'<span class="warn">모델 수량 초과</span>':'<span class="okc">✓</span>')+'<td><span class="x" data-del="'+i+'">✕</span></tr>'});
+  var tq=0,tw=0,h='<div class="sec">확인 · 부호 '+R.length+'종</div><div class="tb"><table><thead><tr><th>부호<th>종류<th>규격<th>모델의 구역<th class="r">모델 수량<th class="r">이미 반입<th class="r">이번 수량<th class="r">중량(t) <span class="mu sm">리스트의 kg → t</span><th>확인<th></tr></thead><tbody>';
+  var zsel=$("zn").value,off=0;R.forEach(function(x,i){var A=BM[x[0]],had=delivered(x[0]),kg=x[2]||A[0].kg0*x[1],over=had+x[1]>A.length,zc={};A.forEach(function(p){zc[p.z||"미지정"]=1});var zl=Object.keys(zc).sort(zsort),zbad=zsel&&!zc[zsel];if(zbad)off++;tq+=x[1];tw+=kg;
+    h+="<tr><td><b>"+esc(x[0])+"</b>"+(DRAFT.fixed[x[0]]?' <span class="mu sm">('+esc(DRAFT.fixed[x[0]])+" → 보정)</span>":"")+"<td>"+esc(A[0].type)+"<td>"+esc(A[0].sec)+"<td"+(zbad?' class="warn"':"")+">"+esc(zl.join(", "))+'<td class="r">'+A.length+'<td class="r">'+(had||"")+'<td class="r"><input class="q" type="number" min="0" data-i="'+i+'" value="'+x[1]+'"><td class="r">'+(DRAFT.nolist[x[0]]?'<span class="mu sm">모델 값 </span>':"")+'<input class="q" style="width:84px" type="number" min="0" step="0.001" data-w="'+i+'" value="'+tn(kg)+'"><td>'+(over?'<span class="warn">모델 수량 초과</span>':'<span class="okc">✓</span>')+'<td><span class="x" data-del="'+i+'">✕</span></tr>'});
   h+='<tr class="sum"><td colspan="6">합계<td class="r">'+tq+'<td class="r">'+tn(tw)+"<td colspan=2></tr></tbody></table></div>";
   if(DRAFT.unk.length)h+='<div class="sm warn" style="margin-top:6px">부호처럼 보이지만 모델에 없어 뺀 것: '+esc(DRAFT.unk.join(", "))+" — 글자가 잘못 읽혔으면 위 글상자에서 고치고 다시 맞춰 보세요.</div>";
   if(off)h+='<div class="sm warn" style="margin-top:6px">고른 반입 구역('+esc(zsel)+")에 없는 부호가 "+off+"종 있습니다(빨간 구역). 이 부호들은 모델에 적힌 구역에 반입된 것으로 표시됩니다.</div>";
   h+='<div class="row"><span class="btn" id="save">반입 기록 저장 ('+tq+"개)</span></div>";el.innerHTML=h}
-$("res").addEventListener("input",function(e){var i=e.target.getAttribute("data-i");if(i==null)return;DRAFT.rows[+i][1]=Math.max(0,Math.round(+e.target.value||0))});
-$("res").addEventListener("change",function(e){if(e.target.getAttribute("data-i")!=null)drawDraft()});
+$("res").addEventListener("input",function(e){var i=e.target.getAttribute("data-i"),w=e.target.getAttribute("data-w");if(w!=null){DRAFT.rows[+w][2]=Math.max(0,Math.round((+e.target.value||0)*1000));return}if(i==null)return;var x=DRAFT.rows[+i],nq=Math.max(0,Math.round(+e.target.value||0));if(x[2]&&x[1])x[2]=Math.round(x[2]/x[1]*nq*10)/10;x[1]=nq});
+$("res").addEventListener("change",function(e){if(e.target.getAttribute("data-i")!=null||e.target.getAttribute("data-w")!=null)drawDraft()});
 $("res").addEventListener("click",function(e){var d=e.target.getAttribute("data-del");if(d!=null){DRAFT.rows.splice(+d,1);drawDraft();return}if(e.target.id==="save")save()});
 $("parse").onclick=function(){DRAFT=parse($("tx").value);drawDraft()};
 $("clr").onclick=function(){$("tx").value="";DRAFT=null;drawDraft();$("rd").textContent=""};
@@ -148,12 +151,12 @@ function drawMl(){var el=$("ml"),keep=el.value,d=$("d").value,ids=Object.keys(ML
   el.innerHTML='<option value="">새 줄로 추가</option>'+ids.map(function(i){return'<option value="'+esc(i)+'">'+esc(ML[i].z||"(구간 없음)")+(ML[i].d?" · 기한 "+fd(ML[i].d):"")+"</option>"}).join("");
   var near=ids.filter(function(i){return ML[i].d&&d&&Math.abs(dn(ML[i].d)-dn(d))<=3});el.value=ids.indexOf(keep)>=0?keep:near.length===1?near[0]:""}
 $("d").onchange=drawMl;$("zn").onchange=function(){if(DRAFT)drawDraft()};
-function save(){var it=DRAFT.rows.filter(function(x){return x[1]>0});if(!it.length)return;var d=$("d").value;if(!d){alert("반입일을 넣어 주세요.");return}
+function save(){var it=DRAFT.rows.filter(function(x){return x[1]>0}).map(function(x){return x[2]>0?[x[0],x[1],x[2]]:[x[0],x[1]]});if(!it.length)return;var d=$("d").value;if(!d){alert("반입일을 넣어 주세요.");return}
   var id="r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),o={d:d,n:$("n").value.trim(),it:it,t:Date.now()},zsel=$("zn").value,pick=$("ml").value;if(zsel)o.z=zsel;st("저장 중…");
   var put=function(path,method,body){return fetch(B+path+".json",{method:method,body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw 0})};
   put("sin/rows/"+id,"PUT",o).then(function(){D[id]=o;DRAFT=null;$("tx").value="";$("n").value="";$("rd").textContent="";drawDraft();refresh();
     /* 주요 자재 알림에 올린다: 수량 = 중량(t), 부재 개수 = 주부재 개수(없으면 전체), 구간 = 가장 많이 들어온 구역 */
-    var ps=P.filter(function(p){return p.did===id}),main=ps.filter(function(p){return!KD(p)}),zc={},kg=0;it.forEach(function(x){kg+=BM[x[0]][0].kg*x[1]});(main.length?main:ps).forEach(function(p){if(p.z)zc[p.z]=(zc[p.z]||0)+1});
+    var ps=P.filter(function(p){return p.did===id}),main=ps.filter(function(p){return!KD(p)}),zc={},kg=0;it.forEach(function(x){kg+=x[2]||BM[x[0]][0].kg0*x[1]});(main.length?main:ps).forEach(function(p){if(p.z)zc[p.z]=(zc[p.z]||0)+1});
     var zs=Object.keys(zc).sort(function(a,b){return zc[b]-zc[a]});if(zsel){zs=zs.filter(function(z){return z!==zsel});zs.unshift(zsel)}var q=Math.round(kg)/1000,cnt=main.length||ps.length||it.reduce(function(n,x){return n+x[1]},0),note="철골 반입 관리에서 입력"+(o.n?" · "+o.n:"");
     if(pick&&ML[pick]){var r=ML[pick],u={c:true,n:(r.n?r.n+" / ":"")+fd(d)+" 반입 "+cnt+"개 "+q+"t"};if(r.q==null)u.q=q;if(r.p==null)u.p=cnt;/* 지울 때 되돌릴 수 있게 고치기 전 값을 적어 둔다 */var mo={};for(var uk in u)if(uk!=="c")mo[uk]=r[uk]==null?"":r[uk];Object.assign(r,u);o.ml=pick;o.mo=mo;
       return put("mlog/rows/"+encodeURIComponent(pick),"PATCH",u).then(function(){return put("sin/rows/"+id,"PATCH",{ml:pick,mo:mo})})}
@@ -206,11 +209,12 @@ function fitBox(){var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;S.grid.forEach(function(g){x
   var a=1e9,b=-1e9,c=1e9,d=-1e9;P.forEach(function(p){for(var i=0;i<p.pts.length;i+=2){a=Math.min(a,p.pts[i]);b=Math.max(b,p.pts[i]);c=Math.min(c,p.pts[i+1]);d=Math.max(d,p.pts[i+1])}});
   VB0=[a-7,c-7,b-a+14,d-c+14];VB=VB0.slice()}
 function setVB(){$("svg").setAttribute("viewBox",VB.join(" "))}
-function drawPlan(){var fi=+$("fl").value,kd=0,zf=$("zf").value,lf=$("lf").value,q=$("q").value.trim().toUpperCase(),lb=$("lb").checked;
-  var h="",cnt=[0,0,0,0],lab="";
+var GN=["영구부재","순레이커","역레이커"];
+function drawPlan(){var fi=+$("fl").value,kd=0,multi=P.some(function(p){return p.fi===fi&&p.grp>0}),gp=multi?+$("gp").value:-1,zf=$("zf").value,lf=$("lf").value,q=$("q").value.trim().toUpperCase(),lb=$("lb").checked;
+  $("gp").style.display=multi?"":"none";var h="",cnt=[0,0,0,0],lab="";
   S.grid.forEach(function(g){var v=g[1]===g[3];h+='<line class="gl" x1="'+g[1]+'" y1="'+g[2]+'" x2="'+g[3]+'" y2="'+g[4]+'"/>';
     h+='<text class="gt" x="'+(v?g[1]:VB0[0]+2)+'" y="'+(v?VB0[1]+2:g[2])+'">'+g[0]+"</text>"});
-  P.forEach(function(p,i){if(p.fi!==fi||(kd>=0&&KD(p)!==kd)||p.pts.length<6)return;var s=stOf(p);
+  P.forEach(function(p,i){if(p.fi!==fi||(kd>=0&&KD(p)!==kd)||(gp>=0&&(p.grp||0)!==gp)||p.pts.length<6)return;var s=stOf(p);
     var on=(zf==="*"||p.z===zf)&&(lf==="*"||p.did===lf)&&(!q||p.mark.indexOf(q)>=0);if(on)cnt[s]++;
     var pt="";for(var k=0;k<p.pts.length;k+=2)pt+=p.pts[k]+","+p.pts[k+1]+" ";
     h+='<polygon class="m s'+s+(on?"":" dim")+(PICK===i?" pick":"")+'" data-i="'+i+'" points="'+pt+'"/>';
@@ -229,7 +233,7 @@ function drawInfo(){var el=$("info");if(PICK==null){el.style.display="none";retu
     else if(drag){var sc=pt(e).sc,dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);VB[0]-=dx*sc;VB[1]-=dy*sc;drag={x:e.clientX,y:e.clientY};setVB()}pts[e.pointerId]=e});
   function up(e){delete pts[e.pointerId];drag=null;if(moved<6){var t=document.elementFromPoint(e.clientX,e.clientY),i=t&&t.getAttribute&&t.getAttribute("data-i");PICK=i==null?null:+i;drawPlan();drawInfo()}}
   sv.addEventListener("pointerup",up);sv.addEventListener("pointercancel",function(e){delete pts[e.pointerId];drag=null})})();
-["fl","zf","lf","lb"].forEach(function(i){$(i).onchange=drawPlan});$("q").oninput=drawPlan;$("fit").onclick=function(){VB=VB0.slice();setVB()};
+["fl","gp","zf","lf","lb"].forEach(function(i){$(i).onchange=drawPlan});$("q").oninput=drawPlan;$("fit").onclick=function(){VB=VB0.slice();setVB()};
 
 /* ───── 구역별 현황 ───── */
 /* 구역(차수)별 집계. kd: 0 주부재, 1 브라켓·앵글, -1 전체 */
@@ -273,7 +277,7 @@ function exportXl(){st("엑셀 만드는 중…");need("exceljs.min.js",function
     Z.rows.concat([Z.total]).forEach(function(o){ws.addRow([o.z||"구역 미지정",o.n,+tn(o.w),o.del,+tn(o.dw),o.ins,+tn(o.iw),o.wait,+tn(o.ww),o.none,o.f,o.l,o.i0,o.i1,o.avg==null?"":+o.avg.toFixed(1),o.sp?+o.sp.toFixed(1):"",o.eta||""])});ws.lastRow.font={bold:true}});
   var Z=zoneData(-1),ws=wb.addWorksheet("일자별");hd(ws,["일자","반입(개)","반입(t)","설치(개)","설치(t)","현장 대기 누계(개)"],[13,10,10,10,10,18]);Z.days.forEach(function(a){ws.addRow([a.d,a.in,+tn(a.inw),a.ins,+tn(a.insw),a.stock])});
   ws=wb.addWorksheet("반입 기록");hd(ws,["반입일","비고","부호","수량","종류","규격","단위중량(kg)","중량(t)"],[13,24,14,8,14,22,14,10]);
-  Object.keys(D).map(function(i){return D[i]}).filter(function(r){return r&&r.d}).sort(function(a,b){return a.d<b.d?-1:1}).forEach(function(r){(r.it||[]).forEach(function(x){var A=BM[x[0]],p=A&&A[0];ws.addRow([r.d,r.n||"",x[0],+x[1]||0,p?p.type:"",p?p.sec:"",p?Math.round(p.kg*10)/10:"",p?+tn(p.kg*x[1]):""])})});
+  Object.keys(D).map(function(i){return D[i]}).filter(function(r){return r&&r.d}).sort(function(a,b){return a.d<b.d?-1:1}).forEach(function(r){(r.it||[]).forEach(function(x){var A=BM[x[0]],p=A&&A[0];ws.addRow([r.d,r.n||"",x[0],+x[1]||0,p?p.type:"",p?p.sec:"",p?Math.round((x[2]>0?x[2]/x[1]:p.kg0)*10)/10:"",p?+tn(x[2]>0?x[2]:p.kg0*x[1]):""])})});
   ws=wb.addWorksheet("부재 목록");hd(ws,["층","구분","부호","종류","규격","중량(kg)","구역","상태","반입일","설치일","대기일"],[9,12,14,14,22,10,18,22,12,12,8]);
   P.slice().sort(function(a,b){return a.fi-b.fi||zsort(a.mark,b.mark)}).forEach(function(p){ws.addRow([p.fl,KD(p)?"브라켓·앵글":"주부재",p.mark,p.type,p.sec,Math.round(p.kg*10)/10,p.z||"미지정",SN[stOf(p)],p.din,p.inst,p.din&&p.inst&&p.inst>=p.din?dn(p.inst)-dn(p.din):""])});
   return wb.xlsx.writeBuffer()}).then(function(buf){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download="철골반입현황_"+iso(new Date()).replace(/-/g,"")+".xlsx";document.body.appendChild(a);a.click();a.remove();st("엑셀 파일을 내려받았습니다")}).catch(function(){st("엑셀을 만들지 못했습니다","#ff7369")})}
@@ -281,9 +285,9 @@ function exportXl(){st("엑셀 만드는 중…");need("exceljs.min.js",function
 function exportPdf(){var Z=zoneData(0),h="<h1>철골 반입 현황</h1><div class='mu'>"+iso(new Date())+" 기준 · 주부재(브라켓·앵글 제외) · 수량은 개수, 괄호 안은 중량(t)</div><h2>구역별 현황</h2>"+$("zt").innerHTML;
   var keep=$("zk").value;if(keep!=="0"){$("zk").value="0";drawZone();h=h.replace(/<h2>구역별 현황<\/h2>[\s\S]*$/,"<h2>구역별 현황</h2>"+$("zt").innerHTML);$("zk").value=keep;drawZone()}
   var col=["#d5d5d2","#e8801a","#2f9a5c","#2f86a3"];
-  S.floors.forEach(function(f,fi){var g="",cnt=[0,0,0,0];S.grid.forEach(function(q){var v=q[1]===q[3];g+='<line x1="'+q[1]+'" y1="'+q[2]+'" x2="'+q[3]+'" y2="'+q[4]+'" stroke="#999" stroke-width=".05" stroke-dasharray=".6 .4"/><text x="'+(v?q[1]:VB0[0]+2)+'" y="'+(v?VB0[1]+2:q[2])+'" font-size="1.5" fill="#555" text-anchor="middle" dominant-baseline="middle">'+q[0]+"</text>"});
-    P.forEach(function(p){if(p.fi!==fi||KD(p)||p.pts.length<6)return;var s=stOf(p),pt="";cnt[s]++;for(var k=0;k<p.pts.length;k+=2)pt+=p.pts[k]+","+p.pts[k+1]+" ";g+='<polygon points="'+pt+'" fill="'+col[s]+'" stroke="#fff" stroke-width=".04"/>'});
-    h+='<div class="pg"><h2>평면도 · '+esc(f.label)+" &nbsp; "+[0,1,2,3].map(function(s){return'<span class="chip" style="background:'+col[s]+";color:"+(s?"#fff":"#111")+'">'+SN[s]+" "+cnt[s]+"</span>"}).join(" ")+'</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="'+VB0.join(" ")+'">'+g+"</svg></div>"});
+  S.floors.forEach(function(f,fi){var gset={};P.forEach(function(p){if(p.fi===fi&&!KD(p))gset[p.grp||0]=1});var gl=Object.keys(gset).map(Number).sort();gl.forEach(function(gi){var g="",cnt=[0,0,0,0];S.grid.forEach(function(q){var v=q[1]===q[3];g+='<line x1="'+q[1]+'" y1="'+q[2]+'" x2="'+q[3]+'" y2="'+q[4]+'" stroke="#999" stroke-width=".05" stroke-dasharray=".6 .4"/><text x="'+(v?q[1]:VB0[0]+2)+'" y="'+(v?VB0[1]+2:q[2])+'" font-size="1.5" fill="#555" text-anchor="middle" dominant-baseline="middle">'+q[0]+"</text>"});
+    P.forEach(function(p){if(p.fi!==fi||KD(p)||(p.grp||0)!==gi||p.pts.length<6)return;var s=stOf(p),pt="";cnt[s]++;for(var k=0;k<p.pts.length;k+=2)pt+=p.pts[k]+","+p.pts[k+1]+" ";g+='<polygon points="'+pt+'" fill="'+col[s]+'" stroke="#fff" stroke-width=".04"/>'});
+    h+='<div class="pg"><h2>평면도 · '+esc(f.label)+(gl.length>1?" · "+GN[gi]:"")+" &nbsp; "+[0,1,2,3].map(function(s){return'<span class="chip" style="background:'+col[s]+";color:"+(s?"#fff":"#111")+'">'+SN[s]+" "+cnt[s]+"</span>"}).join(" ")+'</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="'+VB0.join(" ")+'">'+g+"</svg></div>"})});
   if(Z.days.length)h+='<div class="pg"><h2>일자별 반입·설치</h2>'+$("dt").innerHTML+"</div>";
   $("pr").innerHTML=h;st("인쇄 창에서 「PDF로 저장」을 고르세요");setTimeout(function(){window.print()},300)}
 
@@ -293,7 +297,7 @@ function drawLog(L){var el=$("lg2");if(!L.length){el.innerHTML='<div class="mu">
     var n=r.ps.length,done=n&&ins===n,days=done?Math.max(0,dn(last)-dn(r.d)):dn(today)-dn(r.d);
     return"<details><summary><b>"+fd(r.d)+"</b> · "+r.it.length+"종 "+q+"개 · "+tn(w)+"t"+(r.z?" · 반입 구역 "+esc(r.z):"")+(D[r.id].n?" · "+esc(D[r.id].n):"")+' · <span class="bar"><i style="width:'+(n?ins/n*100:0)+'%;background:var(--done)"></i></span>설치 '+ins+"/"+n+(done?' <span class="okc">· '+(last>=r.d?days+"일 만에 소화":"설치 완료")+"</span>":' <span class="mu">· 반입 후 '+days+"일째</span>")+(r.over.length?' <span class="warn">· 모델 수량 초과 '+r.over.length+"종</span>":"")+'</summary><div class="sm mu" style="margin:6px 0">구역: '+Object.keys(zs).sort(zsort).map(function(z){return esc(z)+" "+zs[z]}).join(" · ")+'</div><div class="sm">'+r.it.map(function(x){return esc(x[0])+" ×"+x[1]}).join(" · ")+'</div><div class="row"><span class="btn g" data-plan="'+r.id+'">평면도에서 보기</span><span class="btn g" data-rm="'+r.id+'">이 기록 삭제</span></div></details>'}).join("")}
 $("lg2").addEventListener("click",function(e){var p=e.target.getAttribute("data-plan"),rm=e.target.getAttribute("data-rm");
-  if(p){refresh();$("lf").value=p;var first=P.filter(function(x){return x.did===p})[0];if(first)$("fl").value=first.fi;show("plan")}
+  if(p){refresh();$("lf").value=p;var first=P.filter(function(x){return x.did===p})[0];if(first){$("fl").value=first.fi;var gs={};P.forEach(function(x){if(x.did===p&&!KD(x))gs[x.grp||0]=1});gs=Object.keys(gs);$("gp").value=gs.length===1?gs[0]:gs.length?"-1":"0"}show("plan")}
   if(rm&&confirm("이 반입 기록을 삭제할까요? 평면도·현황과 주요 자재 알림에서도 빠집니다.")){st("삭제 중…");var old=D[rm]||{};fetch(B+"sin/rows/"+rm+".json",{method:"DELETE"}).then(function(r){if(!r.ok)throw 0;delete D[rm];refresh();st("삭제됨");
     /* 주요 자재 알림: 이 기록이 만든 줄은 지우고, 예정 줄에 연결했던 것은 반입 완료 표시만 푼다 */
     if(!old.ml)return;if(old.mn){delete ML[old.ml];return fetch(B+"mlog/rows/"+encodeURIComponent(old.ml)+".json",{method:"DELETE"})}
