@@ -34,25 +34,39 @@ function hull(points) {
 }
 const round = (n) => Math.round(n * 100) / 100;
 
+/** 도형 넓이 */
+function area(poly) { let sum = 0; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; sum += p[0] * q[1] - q[0] * p[1]; } return Math.abs(sum) / 2; }
+
 const floors = [];
 let grid = null;
 for (const floor of meta.floors) {
   if (floor.kind !== 'steel') continue;
   grid ??= floor.grid;
-  const pos = new Uint16Array(bin.buffer.slice(bin.byteOffset + floor.off, bin.byteOffset + floor.off + floor.posBytes));
+  const base = bin.byteOffset + floor.off;
+  const pos = new Uint16Array(bin.buffer.slice(base, base + floor.posBytes));
+  const Index = floor.ib === 2 ? Uint16Array : Uint32Array;
+  const idx = new Index(bin.buffer.slice(base + floor.idxOff, base + floor.idxOff + floor.I * floor.ib));
   const items = [];
   for (const a of floor.asm) {
     const ex = a[9] || {};
     if (ex.w || ex.nd) continue; // 3D 현황의 집계에서 빼는 것(용접 등)은 여기서도 뺀다
-    const points = [];
-    for (let v = a[5]; v < a[5] + a[6]; v++) {
-      points.push([
-        round(floor.min[0] + (pos[v * 3] / 65535) * floor.ext[0]),
-        round(floor.min[2] + (pos[v * 3 + 2] / 65535) * floor.ext[2]),
-      ]);
+    // 부재 한 묶음(보 + 브라켓·플레이트)을 통째로 감싸면 모양이 뭉개진다.
+    // 면이 이어진 덩어리 = 부품 하나이므로, 부품마다 따로 테두리를 만든다(샵 도면처럼 보 몸체·플레이트가 각각 보임).
+    const parent = Array.from({ length: a[6] }, (_, i) => i);
+    const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+    for (let i = a[7]; i < a[7] + a[8]; i += 3) { const r = find(idx[i]); parent[find(idx[i + 1])] = r; parent[find(idx[i + 2])] = r; }
+    const parts = new Map();
+    for (let v = 0; v < a[6]; v++) {
+      const g = a[5] + v, r = find(v);
+      if (!parts.has(r)) parts.set(r, []);
+      parts.get(r).push([round(floor.min[0] + (pos[g * 3] / 65535) * floor.ext[0]), round(floor.min[2] + (pos[g * 3 + 2] / 65535) * floor.ext[2])]);
     }
-    // [고유번호, 부호, 종류, 규격, 중량(kg), 평면 도형, 묶음(0 영구부재·1 순레이커·2 역레이커)]
-    items.push([a[0], a[1], a[2], a[3], a[4], hull(points).flat(), ex.g || 0]);
+    // 볼트처럼 아주 작은 부품(평면 넓이 0.01㎡ 미만)은 뺀다. 큰 부품이 앞에 오게 한다(첫 도형 = 몸체)
+    let polys = [...parts.values()].map(hull).filter((h) => h.length >= 3).map((h) => [h, area(h)]).sort((x, y) => y[1] - x[1]);
+    const kept = polys.filter((x) => x[1] >= 0.01);
+    polys = (kept.length ? kept : polys.slice(0, 1)).map((x) => x[0].flat());
+    // [고유번호, 부호, 종류, 규격, 중량(kg), 평면 도형들(부품마다 하나), 묶음(0 영구부재·1 순레이커·2 역레이커)]
+    items.push([a[0], a[1], a[2], a[3], a[4], polys, ex.g || 0]);
   }
   floors.push({ label: floor.label, items });
 }
