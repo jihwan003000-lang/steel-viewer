@@ -34,6 +34,9 @@ h2.tg{cursor:pointer;user-select:none}h2.tg:before{content:"▸";display:inline-
 <h2>형틀 <small>타설 구획 테두리 길이 + 단차벽체 거푸집 (3D 모델 산출)</small></h2>
 <p class="sub">테두리 끝막이 = 타설 구획 바깥선 길이(먼저 타설한 구획과 맞닿는 변은 제외) × 그 변이 놓인 슬래브의 실제 두께(200 또는 250mm). 단차벽 거푸집 = 단차벽 길이 × 높이 × 2면. 인원은 타설일 전 21일 안에 「형틀」 또는 「거푸집」이 적힌 일일작업의 출력인원입니다.</p>
 <div class="tb" id="fw"></div>
+<h2>철골 반입 · 소화 <small>철골 반입 관리의 반입 기록 + 3D 현황 설치 실적 + 공정표 계획</small></h2>
+<p class="sub">브라켓·앵글을 뺀 주부재 기준입니다. 현장 대기 = 반입했지만 아직 설치하지 않은 부재, 반입 여유 = 첫 반입일이 계획 설치 시작일보다 며칠 앞섰는지, 평균 대기일 = 반입부터 설치까지 걸린 날, 소화 예상 = 현장 대기 물량을 그 구역의 최근 14일 설치 속도로 설치할 때 끝나는 날(작업일 기준)입니다. 「철골 반입 관리」 화면을 열 때마다 최신 값으로 바뀝니다.</p>
+<div class="tb" id="sin"></div>
 <h2>자료 상태 <small>정확도를 높이려면 채워야 하는 것</small></h2>
 <ul class="todo" id="todo"></ul>
 </div>
@@ -96,6 +99,20 @@ o.need=Math.max(1,Math.ceil(o.rem/o.useR));var st=o.first?TD:(o.plan&&o.plan.s>T
 function stat(o){if(o.z==="-")return'<span class="chip none">구역 미지정</span>';if(o.fin)return'<span class="chip done">완료</span>';if(!o.exp)return'<span class="chip none">실적 부족</span>';if(!o.plan)return'<span class="chip none">계획 없음</span>';
 return o.diff>0?'<span class="chip late">'+o.diff+"일 지연</span>":o.diff<0?'<span class="chip early">'+(-o.diff)+"일 조기</span>":'<span class="chip ok">계획대로</span>'}
 function unit(k){return k==="철골"?"t":"㎡"}
+/* 철골 반입 · 소화: 철골 반입 관리(steelin.html)가 올려 둔 구역별 집계(sin/sum)를 공정표 계획과 견준다 */
+function drawSin(){var el=document.getElementById("sin"),S=D.sin;if(!el)return;
+var h='<table><thead><tr><th>구역</th><th>층</th><th class="r">전체</th><th class="r">반입 기록</th><th class="r">설치</th><th class="r">현장 대기</th><th class="r">미반입</th><th>반입일</th><th>계획 설치</th><th>반입 여유</th><th class="r">평균 대기일</th><th class="r">설치 속도</th><th>소화 예상</th><th>판정</th></tr></thead><tbody>';
+if(!S||!S.z||!S.z.length){el.innerHTML=h+'<tr><td colspan="14" class="mu">「철골 반입 관리」 화면에서 반입 리스트를 입력하면 여기에 나옵니다</td></tr></tbody></table>';return}
+var pl=plan("s"),rk=plan("rk"),qt=function(n,w){return n?fnum(n,0)+' <span class="mu">('+fnum(w,1)+"t)</span>":'<span class="mu">-</span>'};
+S.z.forEach(function(x){if(!x||!x.n||x.z==="합계")return;var b=(/\d(?:-\d)?구역/.exec(x.z)||[])[0],fl=(/(B\d+F|\d+F)/.exec(x.z)||[])[1]||(b?"1F":"-"),P=b&&!/순레이커/.test(x.z)?(/역레이커/.test(x.z)?rk:pl)[b+"|"+fl]:null,none=x.n-x.ins-x.wait;
+var lead=P&&x.f?calDiff(P.s,x.f):null,exp=x.wait&&x.sp?wdAdd(TD,Math.ceil(x.wait/x.sp)):null,v;
+if(!x.z)v='<span class="chip none">구역 미지정</span>';else if(x.ins>=x.n)v='<span class="chip done">설치 완료</span>';
+else if(!x.del)v=x.ins?'<span class="chip none">반입 기록 없이 설치 중</span>':P&&P.s<=nextD(TD,7)&&none>0?'<span class="chip late">착수 임박 · 반입 필요</span>':'<span class="chip none">반입 전</span>';
+else if(!x.wait)v=none>0?'<span class="chip wait">추가 반입 필요</span>':'<span class="chip ok">대기 없음</span>';
+else if(!exp)v='<span class="chip none">최근 설치 없음</span>';else if(!P)v='<span class="chip none">계획 없음</span>';
+else{var df=calDiff(exp,P.e);v=df>0?'<span class="chip late">계획보다 '+df+"일 늦음</span>":'<span class="chip ok">계획 안에 소화</span>'}
+h+="<tr><td>"+esc(x.z||"구역 미지정")+"</td><td>"+fl+'</td><td class="r">'+qt(x.n,x.w)+'</td><td class="r">'+qt(x.del,x.dw)+'</td><td class="r">'+qt(x.ins,x.iw)+'</td><td class="r">'+(x.wait?"<b>"+fnum(x.wait,0)+'</b> <span class="mu">('+fnum(x.ww,1)+"t)</span>":'<span class="mu">-</span>')+'</td><td class="r">'+fnum(none,0)+"</td><td>"+(x.f?fd(x.f)+(x.l&&x.l!==x.f?" ~ "+fd(x.l):""):'<span class="mu">-</span>')+"</td><td>"+(P?fd(P.s)+" ~ "+fd(P.e)+' <span class="mu">('+P.src+")</span>":'<span class="mu">-</span>')+"</td><td>"+(lead==null?'<span class="mu">-</span>':lead>=0?"착수 "+lead+"일 전":'<span class="late">착수 '+(-lead)+"일 뒤</span>")+'</td><td class="r">'+(x.avg==null?"-":fnum(x.avg,1)+"일")+'</td><td class="r">'+(x.sp?fnum(x.sp,1)+"개/일":"-")+"</td><td>"+(exp?"<b>"+fd(exp)+"</b>":"-")+"</td><td>"+v+"</td></tr>"});
+el.innerHTML=h+"</tbody></table>"}
 function draw(){var S=rows("철골"),K=rows("데크"),gs=forecast(S,"철골"),gk=forecast(K,"데크"),ord=function(a,b){return(a.fin-b.fin)||((a.z==="-")-(b.z==="-"))||(a.fl<b.fl?1:a.fl>b.fl?-1:0)||a.z.localeCompare(b.z,"ko",{numeric:true})};
 var all=S.concat(K);
 /* 예측 */
@@ -128,6 +145,7 @@ Object.keys(FW).sort(function(a,b){return FW[a][0]<FW[b][0]?-1:1}).forEach(funct
 h+="<tr><td>"+fd(f[0])+"</td><td>"+esc(zs.join(", "))+'</td><td class="r">'+fnum(f[1],1)+' m</td><td class="r mu">'+fnum(f[2],1)+' m</td><td class="r">'+(f[8]?esc(String(f[8]).replace(/\//g," / ")):fnum(f[3]*1000,0))+' mm</td><td class="r">'+fnum(ea,1)+' ㎡</td><td class="r">'+fnum(f[4],1)+' m</td><td class="r">'+fnum(wa,1)+' ㎡</td><td class="r"><b>'+fnum(tot,1)+' ㎡</b></td><td class="r">'+(n?man(n):'<span class="mu">기록 없음</span>')+'</td><td class="r">'+(n?fnum(tot/n,2)+" ㎡":'<span class="mu">-</span>')+"</td></tr>"});
 if(!fn)h+='<tr><td colspan="11" class="mu">3D 현황 화면을 한 번 열면 형틀 물량이 올라옵니다</td></tr>';
 document.getElementById("fw").innerHTML=h+"</tbody></table>";
+drawSin();
 /* 요약 카드 */
 var pm=function(L){var q=0,n=0;L.forEach(function(o){if(o.pmd){q+=o.labq;n+=o.lab.n}});return n?q/n:0},ps=pm(S),pk=pm(K);
 var card=function(t,v,u,d){return'<div class="card"><b>'+t+'</b><div class="v">'+v+" <small>"+u+'</small></div><div class="d">'+d+"</div></div>"};
@@ -143,7 +161,7 @@ document.getElementById("todo").innerHTML=T.map(function(t){return"<li>"+t+"</li
 secInit();secTag();secApply();var s=document.getElementById("st");s.style.color="";s.textContent="기준일 "+fd(TD)+" · "+new Date().toTimeString().slice(0,5)+" 갱신"}
 
 /* 접기·펼치기 + 공종/구역/층 필터 */
-var SEC=[["fc",0,1,2,""],["act",0,1,2,""],["rb",-1,0,1,"철근"],["po",-1,1,2,"타설"],["fw",-1,1,-1,"형틀"]],OPN={},FV={k:"",z:"",f:""};
+var SEC=[["fc",0,1,2,""],["act",0,1,2,""],["rb",-1,0,1,"철근"],["po",-1,1,2,"타설"],["fw",-1,1,-1,"형틀"],["sin",-1,0,1,"철골"]],OPN={},FV={k:"",z:"",f:""};
 try{OPN=JSON.parse(localStorage.getItem("prodOpen")||"{}")||{}}catch(e){}
 function secInit(){SEC.forEach(function(s){var tb=document.getElementById(s[0]);if(!tb||tb.parentNode.className.indexOf("sb")>=0)return;var els=[tb],e=tb.previousElementSibling;while(e&&e.tagName!=="H2"){els.unshift(e);e=e.previousElementSibling}if(!e)return;
 var sec=document.createElement("div");sec.className="sec";sec.id="sec_"+s[0];e.parentNode.insertBefore(sec,e);var sb=document.createElement("div");sb.className="sb";sec.appendChild(e);sec.appendChild(sb);els.forEach(function(x){sb.appendChild(x)});
@@ -158,7 +176,7 @@ var fill=function(id,L,cur){var e=document.getElementById(id),h='<option value="
 fill("fz",Object.keys(Z).sort(function(a,b){return a.localeCompare(b,"ko",{numeric:true})}),FV.z);fill("ff",Object.keys(F).sort(function(a,b){var v=function(x){var m=/^B(\d+)F/.exec(x);return m?-m[1]:parseInt(x)||0};return v(b)-v(a)}),FV.f)}
 function secApply(){var on=!!(FV.k||FV.z||FV.f);SEC.forEach(function(s){var sec=document.getElementById("sec_"+s[0]);if(!sec)return;var rs=sec.querySelectorAll("tbody tr"),n=0,t=0;for(var i=0;i<rs.length;i++){var r=rs[i];if(r._k==null){r.style.display=on?"none":"";continue}t++;var ok=(!FV.k||r._k===FV.k)&&(!FV.z||r._z.indexOf(FV.z)>=0)&&(!FV.f||!r._f||r._f===FV.f);r.style.display=ok?"":"none";if(ok)n++}
 var kOk=!FV.k||(s[4]?s[4]===FV.k:(FV.k==="철골"||FV.k==="데크"));sec.className="sec"+(on&&(!kOk||!n)?" no":"");var op=on?n>0:secOpen(s[0]);sec.querySelector("h2").className="tg"+(op?" op":"");sec.querySelector(".sb").className="sb"+(op?" op":"");sec.querySelector(".ct").textContent=on?n+" / "+t+"건":t+"건"})}
-function load(){TD=iso(new Date());Promise.all([get("prod"),get("pour"),get("sched/e"),get("sched/hol"),get("pin"),get("mlog/rows")]).then(function(a){D={prod:a[0]||{},pour:a[1]||{},e:a[2]||{},hol:a[3]||{},pin:a[4]||{},ml:a[5]||{}};
+function load(){TD=iso(new Date());Promise.all([get("prod"),get("pour"),get("sched/e"),get("sched/hol"),get("pin"),get("mlog/rows"),get("sin/sum")]).then(function(a){D={prod:a[0]||{},pour:a[1]||{},e:a[2]||{},hol:a[3]||{},pin:a[4]||{},ml:a[5]||{},sin:a[6]||null};
 if(!D.prod.r){document.getElementById("st").textContent="3D 현황 화면을 한 번 열면 자료가 올라옵니다";document.getElementById("fc").innerHTML='<p class="sub">구역별 물량 자료가 아직 없습니다. 「현황관리 3D 모델링」 화면을 한 번 열어 주세요.</p>';return}draw()}).catch(function(e){var s=document.getElementById("st");s.textContent="불러오기 실패 — 다시 시도 중";s.style.color="#c0392b";setTimeout(load,8000)})}
 load();setInterval(load,300000);
 /* 실시간 연결 대신 주기적으로 다시 읽음 (브라우저 동시 연결 수 제한 때문) */
