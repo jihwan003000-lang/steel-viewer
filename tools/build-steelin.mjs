@@ -37,6 +37,8 @@ const round = (n) => Math.round(n * 100) / 100;
 /** 도형 넓이 */
 function area(poly) { let sum = 0; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; sum += p[0] * q[1] - q[0] * p[1]; } return Math.abs(sum) / 2; }
 
+const BAR = 0.3;  // 평면도에 그리는 부재 굵기(m) — 모든 부재 같음
+const POST = 0.5; // 기둥 네모 한 변(m)
 const floors = [];
 let grid = null;
 for (const floor of meta.floors) {
@@ -61,11 +63,36 @@ for (const floor of meta.floors) {
       if (!parts.has(r)) parts.set(r, []);
       parts.get(r).push([round(floor.min[0] + (pos[g * 3] / 65535) * floor.ext[0]), round(floor.min[2] + (pos[g * 3 + 2] / 65535) * floor.ext[2])]);
     }
-    // 볼트처럼 아주 작은 부품(평면 넓이 0.01㎡ 미만)은 뺀다. 큰 부품이 앞에 오게 한다(첫 도형 = 몸체)
-    let polys = [...parts.values()].map(hull).filter((h) => h.length >= 3).map((h) => [h, area(h)]).sort((x, y) => y[1] - x[1]);
-    const kept = polys.filter((x) => x[1] >= 0.01);
-    polys = (kept.length ? kept : polys.slice(0, 1)).map((x) => x[0].flat());
-    // [고유번호, 부호, 종류, 규격, 중량(kg), 평면 도형들(부품마다 하나), 묶음(0 영구부재·1 순레이커·2 역레이커)]
+    // 평면도에서는 모든 부재를 같은 굵기의 곧은 막대로 그린다(실제 플랜지 폭·접합부 모양대로 그리면 굵기가 들쭉날쭉해 보임).
+    // 가장 큰 부품 = 몸체. 몸체를 가장 꼭 맞게 감싸는 직사각형의 긴 방향이 부재의 축이다. 기둥처럼 짧은 것은 같은 크기의 네모.
+    const body = [...parts.values()].map(hull).filter((h) => h.length >= 3).map((h) => [h, area(h)]).sort((x, y) => y[1] - x[1])[0];
+    const polys = [];
+    if (body) {
+      const h = body[0];
+      let best = null;
+      for (let i = 0; i < h.length; i++) {
+        const p = h[i], q = h[(i + 1) % h.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        if (len < 1e-6) continue;
+        const ux = (q[0] - p[0]) / len, uz = (q[1] - p[1]) / len;
+        let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+        for (const v of h) { const s = v[0] * ux + v[1] * uz, t = -v[0] * uz + v[1] * ux; a0 = Math.min(a0, s); a1 = Math.max(a1, s); b0 = Math.min(b0, t); b1 = Math.max(b1, t); }
+        const size = (a1 - a0) * (b1 - b0);
+        if (!best || size < best.size) best = { size, ux, uz, a0, a1, b0, b1 };
+      }
+      if (best) {
+        let { ux, uz, a0, a1, b0, b1 } = best;
+        if (b1 - b0 > a1 - a0) { [ux, uz] = [-uz, ux]; [a0, a1, b0, b1] = [b0, b1, -a1, -a0]; } // 긴 쪽이 축
+        const mid = (b0 + b1) / 2, long = a1 - a0;
+        const at = (s, t) => [round(s * ux - t * uz), round(s * uz + t * ux)];
+        if (/COLUMN/i.test(a[2]) || long < 0.8) {
+          const c = at((a0 + a1) / 2, mid), k = POST / 2;
+          polys.push([c[0] - k, c[1] - k, c[0] + k, c[1] - k, c[0] + k, c[1] + k, c[0] - k, c[1] + k].map(round));
+        } else {
+          polys.push([at(a0, mid - BAR / 2), at(a1, mid - BAR / 2), at(a1, mid + BAR / 2), at(a0, mid + BAR / 2)].flat());
+        }
+      }
+    }
+    // [고유번호, 부호, 종류, 규격, 중량(kg), 평면 도형, 묶음(0 영구부재·1 순레이커·2 역레이커)]
     items.push([a[0], a[1], a[2], a[3], a[4], polys, ex.g || 0]);
   }
   floors.push({ label: floor.label, items });
