@@ -19,13 +19,13 @@ input.q{width:64px;text-align:right}
 .bar{display:inline-block;width:90px;height:8px;background:var(--ln);border-radius:4px;overflow:hidden;vertical-align:middle;margin-right:6px}.bar i{display:block;height:100%;float:left}
 #plan{border:1px solid var(--ln);border-radius:6px;overflow:hidden;touch-action:none;background:var(--hv);position:relative}
 #svg{display:block;width:100%;height:min(72vh,640px);cursor:grab}
-#svg .m{stroke:var(--edge,#0008);stroke-width:.03;stroke-linejoin:round;vector-effect:none}#svg .s0{fill:var(--no)}#svg .s1{fill:var(--wait)}#svg .s2{fill:var(--done)}#svg .s3{fill:var(--done2)}#svg .dim{opacity:.18}#svg .pick{stroke:var(--hl);stroke-width:.25}
+#svg .m{stroke:var(--edge,#0008);stroke-width:.03;stroke-linejoin:round;vector-effect:none}#svg .s0{fill:var(--no)}#svg .s1{fill:var(--wait)}#svg .s2{fill:var(--done)}#svg .s3{fill:var(--done2)}#svg .dim{opacity:.18}#svg .nl{stroke:none}#svg .ln{fill:none;stroke:var(--fg);stroke-width:.035;stroke-linecap:round;pointer-events:none;opacity:.85}#svg .ln.hd{stroke-width:.02;stroke-dasharray:.12 .1;opacity:.45}#svg .ln.dim{opacity:.1}#svg .pick{stroke:var(--hl);stroke-width:.25}
 #svg .gl{stroke:var(--mu2);stroke-width:.05;stroke-dasharray:.6 .4;opacity:.6}#svg .gt{fill:var(--mu);font-size:1.5px;text-anchor:middle;dominant-baseline:middle}#svg .lb{fill:var(--fg);font-size:.55px;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
 #info{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:7px 10px;font-size:13px;display:none}
 .x{cursor:pointer;color:var(--mu2);padding:0 4px}.x:hover{color:#ff7369}
 details{border:1px solid var(--ln);border-radius:6px;margin:6px 0;padding:6px 10px}summary{cursor:pointer}
 #pr{display:none}
-@media print{@page{size:A4 landscape;margin:9mm}#wrap{display:none}#pr{display:block;color:#111;font-size:10px}#pr h1{font-size:17px;margin:0 0 2px}#pr h2{font-size:13px;margin:12px 0 4px}#pr table{width:100%;min-width:0;font-size:9px}#pr th,#pr td{padding:2px 4px;border:1px solid #999;white-space:normal;color:#111;background:#fff}#pr th{background:#eee}#pr .pg{page-break-before:always}#pr svg{width:100%;height:165mm;display:block;border:1px solid #999}#pr .mu{color:#555}#pr .bar{display:none}#pr .chip{border:1px solid #999}}
+@media print{@page{size:A4 landscape;margin:9mm}#wrap{display:none}#pr{display:block;color:#111;font-size:10px}#pr h1{font-size:17px;margin:0 0 2px}#pr h2{font-size:13px;margin:12px 0 4px}#pr table{width:100%;min-width:0;font-size:9px}#pr th,#pr td{padding:2px 4px;border:1px solid #999;white-space:normal;color:#111;background:#fff}#pr th{background:#eee}#pr .pg{page-break-before:always}#pr svg{width:100%;height:172mm;display:block;border:1px solid #999}#pr .mu{color:#555}#pr .bar{display:none}#pr .chip{border:1px solid #999}}
 </style></head><body><div id="wrap">
 <div id="top"><span class="tab on" data-v="in">반입 입력</span><span class="tab" data-v="plan">평면도</span><span class="tab" data-v="zone">구역별 현황</span><span class="tab" data-v="log">반입 기록</span><span class="btn g" id="xl">엑셀 내보내기</span><span class="btn g" id="pdf">PDF 내보내기</span><span id="st">불러오는 중…</span></div>
 
@@ -58,6 +58,7 @@ details{border:1px solid var(--ln);border-radius:6px;margin:6px 0;padding:6px 10
 <div id="v-log" hidden><div id="lg2"></div></div>
 </div><div id="pr"></div>
 <script src="steelin-data.js?v=2"></script>
+<script src="steelin-lines.js?v=1"></script>
 <script>
 if(/[?&]light\b/.test(location.search))document.documentElement.className="light";
 var B="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/";
@@ -213,14 +214,16 @@ function fitBox(){var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;S.grid.forEach(function(g){x
 function setVB(){$("svg").setAttribute("viewBox",VB.join(" "))}
 var GN=["영구부재","순레이커","역레이커"];
 function drawPlan(){var fi=+$("fl").value,kd=0,multi=P.some(function(p){return p.fi===fi&&p.grp>0}),gp=multi?+$("gp").value:-1,zf=$("zf").value,lf=$("lf").value,q=$("q").value.trim().toUpperCase(),lb=$("lb").checked;
-  $("gp").style.display=multi?"":"none";var h="",cnt=[0,0,0,0],lab="";
+  $("gp").style.display=multi?"":"none";var h="",top="",cnt=[0,0,0,0],lab="",SLf=(window.__SLINES__||{})["f"+fi]||{};
   S.grid.forEach(function(g){var v=g[1]===g[3];h+='<line class="gl" x1="'+g[1]+'" y1="'+g[2]+'" x2="'+g[3]+'" y2="'+g[4]+'"/>';
     h+='<text class="gt" x="'+(v?g[1]:VB0[0]+2)+'" y="'+(v?VB0[1]+2:g[2])+'">'+g[0]+"</text>"});
   P.forEach(function(p,i){if(p.fi!==fi||(kd>=0&&KD(p)!==kd)||(gp>=0&&(p.grp||0)!==gp)||!p.pts.length)return;var s=stOf(p);
     var on=(zf==="*"||p.z===zf)&&(lf==="*"||p.did===lf)&&(!q||p.mark.indexOf(q)>=0);if(on)cnt[s]++;
-    h+='<path class="m s'+s+(on?"":" dim")+(PICK===i?" pick":"")+'" data-i="'+i+'" d="'+dpath(p)+'"/>';
+    /* 샵 도면의 선이 있는 부재는 색만 칠하고 그 위에 도면 선(실선·숨은선)을 얹는다. 없는 부재는 모형 테두리 */
+    var L=SLf[p.g];h+='<path class="m s'+s+(L?" nl":"")+(on?"":" dim")+(PICK===i?" pick":"")+'" data-i="'+i+'" d="'+dpath(p)+'"/>';
+    if(L)top+=(L[0]?'<path class="ln'+(on?"":" dim")+'" d="'+L[0]+'"/>':"")+(L[1]?'<path class="ln hd'+(on?"":" dim")+'" d="'+L[1]+'"/>':"");
     if(lb&&on){var cx=0,cy=0,m0=p.pts[0],n=m0.length/2;for(var k=0;k<m0.length;k+=2){cx+=m0[k];cy+=m0[k+1]}lab+='<text class="lb" x="'+(cx/n).toFixed(2)+'" y="'+(cy/n).toFixed(2)+'">'+esc(p.mark)+"</text>"}});
-  $("svg").innerHTML=h+lab;setVB();
+  $("svg").innerHTML=h+top+lab;setVB();
   $("lg").innerHTML=[0,1,2,3].map(function(s){return'<span class="chip c'+s+'">'+SN[s]+" "+cnt[s]+"</span>"}).join(" ")+' <span class="mu">합계 '+(cnt[0]+cnt[1]+cnt[2]+cnt[3])+"</span>"}
 function drawInfo(){var el=$("info");if(PICK==null){el.style.display="none";return}var p=P[PICK],s=stOf(p);el.style.display="block";
   el.innerHTML="<b>"+esc(p.mark)+'</b> <span class="chip c'+s+'">'+SN[s]+'</span><br><span class="mu">'+esc(p.type)+" · "+esc(p.sec)+" · "+Math.round(p.kg)+"kg · "+esc(p.z||"구역 미지정")+"</span><br>반입 "+(p.din?fd(p.din):"기록 없음")+" · 설치 "+(p.inst?fd(p.inst):"전")+(p.din&&p.inst&&p.inst>=p.din?" · 대기 "+(dn(p.inst)-dn(p.din))+"일":"")+' <span class="mu">(같은 부호 '+BM[p.mark].length+"개)</span>"}
@@ -283,15 +286,23 @@ function exportXl(){st("엑셀 만드는 중…");need("exceljs.min.js",function
   P.slice().sort(function(a,b){return a.fi-b.fi||zsort(a.mark,b.mark)}).forEach(function(p){ws.addRow([p.fl,KD(p)?"브라켓·앵글":"주부재",p.mark,p.type,p.sec,Math.round(p.kg*10)/10,p.z||"미지정",SN[stOf(p)],p.din,p.inst,p.din&&p.inst&&p.inst>=p.din?dn(p.inst)-dn(p.din):""])});
   return wb.xlsx.writeBuffer()}).then(function(buf){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download="철골반입현황_"+iso(new Date()).replace(/-/g,"")+".xlsx";document.body.appendChild(a);a.click();a.remove();st("엑셀 파일을 내려받았습니다")}).catch(function(){st("엑셀을 만들지 못했습니다","#ff7369")})}
 /* PDF: 인쇄용 화면(구역별 현황 → 층별 평면도 → 일자별)을 만들어 인쇄 창을 연다. "PDF로 저장"을 고르면 파일이 된다 */
-function exportPdf(){var Z=zoneData(0),h="<h1>철골 반입 현황</h1><div class='mu'>"+iso(new Date())+" 기준 · 주부재(브라켓·앵글 제외) · 수량은 개수, 괄호 안은 중량(t)</div><h2>구역별 현황</h2>"+$("zt").innerHTML;
-  var keep=$("zk").value;if(keep!=="0"){$("zk").value="0";drawZone();h=h.replace(/<h2>구역별 현황<\/h2>[\s\S]*$/,"<h2>구역별 현황</h2>"+$("zt").innerHTML);$("zk").value=keep;drawZone()}
-  /* PDF 평면도: 이번에 들어온(반입·대기) 부재에만 색을 넣고, 이미 설치가 끝난 부재는 색 없이 테두리만, 미반입은 옅은 회색 */
-  var col=["#e4e4e1","#e8801a","#fff","#fff"],PN=["미반입","반입(설치 전)","설치 완료","설치 완료"];
-  S.floors.forEach(function(f,fi){var gset={};P.forEach(function(p){if(p.fi===fi&&!KD(p))gset[p.grp||0]=1});var gl=Object.keys(gset).map(Number).sort();gl.forEach(function(gi){var g="",cnt=[0,0,0,0];S.grid.forEach(function(q){var v=q[1]===q[3];g+='<line x1="'+q[1]+'" y1="'+q[2]+'" x2="'+q[3]+'" y2="'+q[4]+'" stroke="#999" stroke-width=".05" stroke-dasharray=".6 .4"/><text x="'+(v?q[1]:VB0[0]+2)+'" y="'+(v?VB0[1]+2:q[2])+'" font-size="1.5" fill="#555" text-anchor="middle" dominant-baseline="middle">'+q[0]+"</text>"});
-    P.forEach(function(p){if(p.fi!==fi||KD(p)||(p.grp||0)!==gi||!p.pts.length)return;var s=stOf(p);cnt[s]++;g+='<path d="'+dpath(p)+'" fill="'+col[s]+'" stroke="'+(s>1?"#9a9a9a":s?"#b65f0c":"#c4c4c0")+'" stroke-width="'+(s>1?".06":".04")+'"/>'});
-    h+='<div class="pg"><h2>평면도 · '+esc(f.label)+(gl.length>1?" · "+GN[gi]:"")+" &nbsp; "+[[0,cnt[0]],[1,cnt[1]],[2,cnt[2]+cnt[3]]].map(function(a){var s=a[0];return'<span class="chip" style="-webkit-print-color-adjust:exact;print-color-adjust:exact;background:'+col[s]+";border:1px solid "+(s>1?"#9a9a9a":col[s])+";color:"+(s===1?"#fff":"#111")+'">'+PN[s]+" "+a[1]+"</span>"}).join(" ")+'</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="'+VB0.join(" ")+'">'+g+"</svg></div>"})});
-  if(Z.days.length)h+='<div class="pg"><h2>일자별 반입·설치</h2>'+$("dt").innerHTML+"</div>";
-  $("pr").innerHTML=h;st("인쇄 창에서 「PDF로 저장」을 고르세요");setTimeout(function(){window.print()},300)}
+function exportPdf(){var pages=[];st("PDF 만드는 중…");
+  /* PDF는 평면도만: 반입되어 설치를 기다리는 부재가 있는 층(·구분)만 한 장씩. 없으면 지금 평면도에서 보고 있는 층 한 장.
+     반입(설치 전) 부재에만 색을 넣고, 설치가 끝난 부재는 색 없이 선만, 미반입은 옅은 회색.
+     인쇄 창을 띄우지 않고, 쪽마다 그림으로 바꿔 PDF 파일로 바로 내려받는다 */
+  var col=["#e4e4e1","#e8801a","#fff","#fff"],PN=["미반입","반입(설치 전)","설치 완료"];
+  S.floors.forEach(function(f,fi){var gset={};P.forEach(function(p){if(p.fi===fi&&!KD(p))gset[p.grp||0]=(gset[p.grp||0]||0)+(stOf(p)===1?1:0)});var gl=Object.keys(gset).map(Number).sort();gl.forEach(function(gi){pages.push([fi,gi,gl.length>1,gset[gi]])})});
+  var use=pages.filter(function(x){return x[3]>0});if(!use.length){var cf=+$("fl").value,cg=+$("gp").value;use=pages.filter(function(x){return x[0]===cf&&(!x[2]||cg<0||x[1]===cg)}).slice(0,1)}
+  var svgs=use.map(function(pgx){var fi=pgx[0],gi=pgx[1],f=S.floors[fi],g="",top="",cnt=[0,0,0,0],SLf=(window.__SLINES__||{})["f"+fi]||{};S.grid.forEach(function(q){var v=q[1]===q[3];g+='<line x1="'+q[1]+'" y1="'+q[2]+'" x2="'+q[3]+'" y2="'+q[4]+'" stroke="#999" stroke-width=".05" stroke-dasharray=".6 .4"/><text x="'+(v?q[1]:VB0[0]+2)+'" y="'+(v?VB0[1]+2:q[2])+'" font-size="1.5" fill="#555" text-anchor="middle" dominant-baseline="middle">'+q[0]+"</text>"});
+    P.forEach(function(p){if(p.fi!==fi||KD(p)||(p.grp||0)!==gi||!p.pts.length)return;var s=stOf(p),L=SLf[p.g],ec=s===1?"#7a3f06":s>1?"#555":"#a9a9a5";cnt[s]++;
+      g+='<path d="'+dpath(p)+'" fill="'+col[s]+'" stroke="'+(L?"none":ec)+'" stroke-width=".04"/>';
+      if(L)top+=(L[0]?'<path d="'+L[0]+'" fill="none" stroke="'+ec+'" stroke-width=".035" stroke-linecap="round"/>':"")+(L[1]?'<path d="'+L[1]+'" fill="none" stroke="'+ec+'" stroke-width=".02" stroke-dasharray=".12 .1" opacity=".7"/>':"")});
+    var title="철골 반입 평면도 · "+f.label+(pgx[2]?" · "+GN[gi]:""),lg="",x=112;[[0,cnt[0]],[1,cnt[1]],[2,cnt[2]+cnt[3]]].forEach(function(a){lg+='<rect x="'+x+'" y="8.2" width="5" height="4" fill="'+col[a[0]]+'" stroke="#777" stroke-width=".2"/><text x="'+(x+6.5)+'" y="11.7" font-size="3.6" fill="#111">'+PN[a[0]]+" "+a[1]+"</text>";x+=44});
+    /* A4 가로(297×210mm) 한 장 */
+    return'<svg xmlns="http://www.w3.org/2000/svg" width="2970" height="2100" viewBox="0 0 297 210" font-family="Pretendard,Malgun Gothic,Apple SD Gothic Neo,Noto Sans KR,sans-serif"><rect width="297" height="210" fill="#fff"/><text x="9" y="12" font-size="5" font-weight="700" fill="#111">'+esc(title)+'</text><text x="288" y="11.7" text-anchor="end" font-size="3.4" fill="#555">'+iso(new Date())+" 기준 · 주부재</text>"+lg+'<rect x="9" y="16" width="279" height="186" fill="none" stroke="#999" stroke-width=".25"/><svg x="9" y="16" width="279" height="186" viewBox="'+VB0.join(" ")+'">'+g+top+"</svg></svg>"});
+  need("pdf/jspdf.umd.min.js",function(){return window.jspdf}).then(function(){var doc=new jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4",compress:true}),i=0;
+    function next(){if(i>=svgs.length)return;var u=URL.createObjectURL(new Blob([svgs[i]],{type:"image/svg+xml"}));return new Promise(function(res,rej){var im=new Image();im.onload=function(){var c=document.createElement("canvas");c.width=2970;c.height=2100;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);if(i)doc.addPage("a4","landscape");doc.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,297,210);i++;res()};im.onerror=rej;im.src=u}).then(next)}
+    return Promise.resolve(next()).then(function(){doc.save("철골반입평면도_"+iso(new Date()).replace(/-/g,"")+".pdf");st("PDF 파일을 내려받았습니다 (평면도 "+svgs.length+"장)")})}).catch(function(){st("PDF를 만들지 못했습니다","#ff7369")})}
 
 /* ───── 반입 기록 ───── */
 function drawLog(L){var el=$("lg2");if(!L.length){el.innerHTML='<div class="mu">아직 반입 기록이 없습니다. 「반입 입력」에서 리스트를 넣어 주세요.</div>';return}
