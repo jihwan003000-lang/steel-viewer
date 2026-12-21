@@ -17,20 +17,26 @@ input.q{width:66px;padding:2px 3px;-moz-appearance:textfield;text-align:right}in
 </style></head><body><div id="wrap">
 <div id="top"><span class="tab on" data-v="0">반입 예정</span><span class="tab" data-v="1">전체</span><select id="fm"><option value="">자재 전체</option><option>철골</option><option>데크플레이트</option><option>철근</option></select><span class="btn" id="add">+ 직접 추가</span><span class="btn" id="xl" style="background:transparent;border:1px solid var(--ln);color:var(--mu)">엑셀 내보내기</span><span id="st">불러오는 중…</span></div>
 <div class="tb" id="tb"></div>
-<p class="sub">데크플레이트는 해당 구간 철골 설치 종료일까지, 철근은 해당 구간 데크 판개 종료일까지 반입되어야 합니다. 이 두 자재의 날짜는 공정표 「계획」(주간 우선)에서 자동으로 계산되어 공정표를 고치면 바로 바뀝니다. 철골 등은 「직접 추가」로 넣고 날짜를 고릅니다. 수량은 숫자만(철골 ton, 데크플레이트 ㎡). 철근 수량은 직접 적지 않고, 자재 페이지 「철근 자재 관리」에서 그 구간의 철근 중량표를 만들면 합계(t)가 자동으로 들어갑니다(「자동」 표시). 중량표에 구간을 고르지 않았으면 구역·층이 같은 줄 중 반입 기한이 가장 빠른 줄(1차)에 합산됩니다. 「부재 개수」는 철골 행에만 입력합니다. 데크플레이트 수량은 3D 모델의 구역별 데크 면적이 자동으로 들어가며(「자동」 표시), 직접 고치면 그 값이 유지되고 지우면 자동 값으로 돌아갑니다. 한 구역이 1차·2차로 나뉘면 구역 전체 면적이 1차 행에 들어갑니다. 철근이 여러 구간분으로 한꺼번에 들어와 나눌 수 없으면 그 행들의 「수량 묶음」에 같은 값을 고릅니다. 입력한 값은 생산성 분석 화면에 바로 반영됩니다.</p>
+<p class="sub">데크플레이트는 해당 구간 데크 판개가 시작하는 날, 철근은 해당 구간 철근배근(형틀마감)이 시작하는 날에 반입되는 것으로 잡습니다(공정표에 그 공정이 아직 없으면 앞 공정 종료일). 이 두 자재의 날짜는 공정표 「계획」(주간 우선)에서 자동으로 계산되어 공정표를 고치면 바로 바뀌고, 반입 완료로 체크한 줄의 날짜는 그대로 둡니다. 철골 등은 「직접 추가」로 넣고 날짜를 고릅니다. 수량은 숫자만(철골 ton, 데크플레이트 ㎡). 철근 수량은 직접 적지 않고, 자재 페이지 「철근 자재 관리」에서 그 구간의 철근 중량표를 만들면 합계(t)가 자동으로 들어갑니다(「자동」 표시). 중량표에 구간을 고르지 않았으면 구역·층이 같은 줄 중 반입 기한이 가장 빠른 줄(1차)에 합산됩니다. 「부재 개수」는 철골 행에만 입력합니다. 데크플레이트 수량은 3D 모델의 구역별 데크 면적이 자동으로 들어가며(「자동」 표시), 직접 고치면 그 값이 유지되고 지우면 자동 값으로 돌아갑니다. 한 구역이 1차·2차로 나뉘면 구역 전체 면적이 1차 행에 들어갑니다. 철근이 여러 구간분으로 한꺼번에 들어와 나눌 수 없으면 그 행들의 「수량 묶음」에 같은 값을 고릅니다. 입력한 값은 생산성 분석 화면에 바로 반영됩니다.</p>
 </div>
 <script>
 if(/[?&]light\b/.test(location.search))document.documentElement.className="light";
 var B="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app/steel-status/",R={},E=null,DK=null,RT=null,VW=0,FM="",dirty=0,TD;
 /*CALC*/
 function MTcalc(E){var L=Object.keys(E||{}).map(function(k){return E[k]}).filter(Boolean);
-function ok(t,k){if(k==="s")return(t.indexOf("설치")>=0||t.indexOf("용접")>=0)&&!/역레이커|거셋|브라켓|좌대/.test(t);return t.indexOf("데크")>=0}
+function ok(t,k){if(k==="s")return(t.indexOf("설치")>=0||t.indexOf("용접")>=0)&&!/역레이커|거셋|브라켓|좌대/.test(t);if(k==="r")return t.replace(/ /g,"").indexOf("철근배근")>=0;return t.indexOf("데크")>=0}
 function items(key,rid,kind){var out={};L.forEach(function(v){var t=String(v.t||"").replace(/\s+/g," ");if(v[key]!==rid||!v.s||!t||!ok(t,kind))return;var re=/(\d(?:-\d)?구역)\s*(B\d+F|\d+F)?/g,m,seen={},tt=t.replace(/1FL/g,"1F");while((m=re.exec(tt))){var p=m[1]+"|"+(m[2]||"");if(seen[p])continue;seen[p]=1;if(t.indexOf("레이커")>=0&&!m[2])continue;var k=m[1]+" "+(m[2]||"1F");(out[k]=out[k]||[]).push([v.s,v.e||v.s])}});return out}
 function dn(s){return Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5}
-function phases(mon,wk){var P=mon.length?mon.map(function(x){return{m:x[1],w:[]}}):[{m:null,w:[]}];wk.forEach(function(x){var b=null,bv=0;P.forEach(function(p){var v=p.m?Math.abs(dn(x[1])-dn(p.m)):0;if(!b||v<bv){b=p;bv=v}});b.w.push(x[1])});return P.map(function(p){return p.w.length?p.w.slice().sort().pop():p.m})}
-var ms=items("m","m32","s"),ws=items("w","w22","s"),md=items("m","m34","d"),wd=items("w","w24","d");
-function calc(M,W,steel){var out=[],ks={};Object.keys(M).concat(Object.keys(W)).forEach(function(k){ks[k]=1});Object.keys(ks).sort().forEach(function(k){var m=(M[k]||[]).map(function(x,i){return[x[0],x[1],i]});m.sort(steel?function(a,b){return a[1]<b[1]?-1:a[1]>b[1]?1:a[2]-b[2]}:function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:a[1]<b[1]?-1:a[1]>b[1]?1:0});if(steel&&!(m.length>=2&&(md[k]||[]).length>=2))m=m.slice(-1);var r=phases(m,W[k]||[]);r.forEach(function(e,i){out.push([k+(r.length>1?" ("+(i+1)+"차)":""),e])})});return out}
-var o=[];calc(ms,ws,true).forEach(function(x){o.push({z:x[0],m:"데크플레이트",d:x[1],b:"철골 설치 종료 "+x[1].slice(5,7)+"/"+x[1].slice(8)})});calc(md,wd,false).forEach(function(x){o.push({z:x[0],m:"철근",d:x[1],b:"데크 판개 종료 "+x[1].slice(5,7)+"/"+x[1].slice(8)})});return o}
+function phases(mon,wk,se){var P=mon.length?mon.map(function(x){return{m:x[1],ms:x[0],w:[],ws:[]}}):[{m:null,ms:null,w:[],ws:[]}];wk.forEach(function(x){var b=null,bv=0;P.forEach(function(p){var v=p.m?Math.abs(dn(x[1])-dn(p.m)):0;if(!b||v<bv){b=p;bv=v}});b.w.push(x[1]);b.ws.push(x[0])});return P.map(function(p){var e=p.w.length?p.w.slice().sort().pop():p.m;return se?[p.w.length?p.ws.slice().sort()[0]:p.ms,e]:e})}
+var ms=items("m","m32","s"),ws=items("w","w22","s"),md=items("m","m34","d"),wd=items("w","w24","d"),mr=items("m","m36","r"),wr=items("w","w26","r");
+function calc(M,W,steel,merge,se){var out=[],ks={};Object.keys(M).concat(Object.keys(W)).forEach(function(k){ks[k]=1});Object.keys(ks).sort().forEach(function(k){var m=(M[k]||[]).map(function(x,i){return[x[0],x[1],i]});m.sort(steel||merge?function(a,b){return a[1]<b[1]?-1:a[1]>b[1]?1:a[2]-b[2]}:function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:a[1]<b[1]?-1:a[1]>b[1]?1:0});if(steel&&!(m.length>=2&&(md[k]||[]).length>=2))m=m.slice(-1);if(merge){var mm=[];m.forEach(function(x){if(!mm.length||dn(x[1])-dn(mm[mm.length-1][1])>3)mm.push(x)});m=mm}var r=phases(m,W[k]||[],se);r.forEach(function(e,i){out.push([k+(r.length>1?" ("+(i+1)+"차)":""),e])})});return out}
+/* 반입 기한 = 그 자재를 쓰는 공정(데크 판개 / 철근배근)이 시작하는 날. 구간·차수가 같은 공정을 찾고, 공정표에 없으면 예전처럼 앞 공정 종료일 */
+function bz(z){return z.replace(/ \(\d+차\)$/,"")}
+function starts(L){var G={};L.forEach(function(x){(G[bz(x[0])]=G[bz(x[0])]||[]).push(x[1][0])});return G}
+function startOf(z,base,G,all){var k=bz(z),m=/\((\d+)차\)$/.exec(z),L=G[k]||[],n=all.filter(function(q){return bz(q[0])===k}).length;if(!L.length)return null;if(L.length===n)return L[m?+m[1]-1:0];var S=L.slice().sort(),c=S.filter(function(s){return dn(s)-dn(base)>=-7});return c.length?c[0]:S[S.length-1]}
+var o=[],S1=calc(ms,ws,true),D1=calc(md,wd,false),DS=starts(calc(md,wd,false,false,true)),RS=starts(calc(mr,wr,false,true,true));
+function row(x,m,G,all,nw,old){var d=startOf(x[0],x[1],G,all),e=d||x[1];o.push({z:x[0],m:m,d:e,b:(d?nw:old)+" "+e.slice(5,7)+"/"+e.slice(8)})}
+S1.forEach(function(x){row(x,"데크플레이트",DS,S1,"데크 판개 시작","철골 설치 종료")});D1.forEach(function(x){row(x,"철근",RS,D1,"철근배근 시작","데크 판개 종료")});return o}
 /*CALC*/
 function key(z,m){return("a_"+z+"_"+m).replace(/[.$#\[\]\/]/g,"-")}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -40,7 +46,7 @@ function st(t,c){var s=document.getElementById("st");s.textContent=t;s.style.col
 function get(p){return fetch(B+p+".json",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function put(id,o){Object.assign(R[id]=R[id]||{},o);for(var k in o)if(o[k]===null)delete R[id][k];st("저장 중…");return fetch(B+"mlog/rows/"+encodeURIComponent(id)+".json",{method:"PATCH",body:JSON.stringify(o)}).then(function(r){if(!r.ok)throw 0;st("저장됨 · 실시간 공유 중")}).catch(function(){st("저장 실패 — 연결을 확인하세요","#ff7369")})}
 /* 공정표에서 계산한 날짜를 저장소에 맞춤 */
-function sync(){if(!E||!Object.keys(E).length)return;var A=MTcalc(E),live={};A.forEach(function(a){var id=key(a.z,a.m),r=R[id];live[id]=1;if(!r)put(id,{z:a.z,m:a.m,d:a.d,b:a.b,a:1});else if(r.d!==a.d||r.b!==a.b||!r.a)put(id,{d:a.d,b:a.b,a:1})});for(var id in R)R[id]&&(R[id].gone=R[id].a&&!live[id]?1:0);deck()}
+function sync(){if(!E||!Object.keys(E).length)return;var A=MTcalc(E),live={};A.forEach(function(a){var id=key(a.z,a.m),r=R[id];live[id]=1;if(!r)put(id,{z:a.z,m:a.m,d:a.d,b:a.b,a:1});else if(!r.a)put(id,{d:a.d,b:a.b,a:1});else if(!r.c&&(r.d!==a.d||r.b!==a.b))put(id,{d:a.d,b:a.b,a:1})});for(var id in R)R[id]&&(R[id].gone=R[id].a&&!live[id]?1:0);deck()}
 /* 데크플레이트 수량 = 3D 모델의 구역별 데크 면적 */
 function deck(){if(!DK)return;var AR={},FL={"지상1층":"1F","지하1층":"B1F"};Object.keys(DK).forEach(function(k){var x;try{x=decodeURIComponent(k)}catch(e){x=k}x=x.split("|");var v=DK[k];if(x[0]&&x[0]!=="-"&&v&&v[1]>0)AR[x[0]+"|"+(FL[x[1]]||x[1])]=Math.round(v[1]*10)/10});
 var G={};Object.keys(R).forEach(function(i){var r=R[i];if(!r||r.m!=="데크플레이트"||!r.a||!r.z)return;var m=/(\d(?:-\d)?구역)\s*(B\d+F|\d+F)?/.exec(r.z);if(!m)return;var k=m[1]+"|"+(m[2]||"1F");(G[k]=G[k]||[]).push(i)});
