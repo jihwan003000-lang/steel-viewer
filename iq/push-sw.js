@@ -2,7 +2,7 @@
 //  1) 오프라인: 화면 파일을 기기에 받아 두어 통신이 안 되는 곳(지하층)에서도 앱이 열리게 한다.
 //  2) 푸시 알림: 화면이 꺼져 있어도 알림을 띄운다.
 // BUILD 값은 빌드할 때마다 바뀌어, 새로 올리면 받아 둔 파일도 새것으로 바뀐다.
-const BUILD = '8a79d18d-c572d155';
+const BUILD = 'e32acc22-b9770112';
 const CACHE = 'iq-off-' + BUILD;
 const SCOPE = self.registration.scope;
 
@@ -38,13 +38,18 @@ self.addEventListener('install', (event) => {
   );
 });
 
+/** 예전 판의 저장본을 지운다. */
+function dropOld() {
+  return caches
+    .keys()
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('iq-off-') && k !== CACHE).map((k) => caches.delete(k))));
+}
+
+// 새 판이 올라와도 예전 판의 저장본은 바로 지우지 않는다. 열려 있는 화면은 아직 예전 판이라,
+// 지워 버리면 통신이 안 되는 곳에서 아직 열어 보지 않은 화면의 파일을 못 찾는다.
+// 화면을 새로 열 때(새 판의 화면 문서가 나갈 때) 지운다.
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('iq-off-') && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil(self.clients.claim());
 });
 
 self.addEventListener('fetch', (event) => {
@@ -57,6 +62,8 @@ self.addEventListener('fetch', (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       if (page) {
+        // 화면을 새로 여는 것이므로 예전 판의 저장본은 더 필요 없다.
+        dropOld();
         // 화면 문서는 통신이 되면 항상 새것을 받고, 4초 안에 안 오면 받아 둔 것을 쓴다.
         const saved = await cache.match(PAGE);
         const fresh = fetch(SCOPE, { cache: 'no-store' }).then(async (res) => {
@@ -77,7 +84,8 @@ self.addEventListener('fetch', (event) => {
         return saved;
       }
       // 나머지 파일은 이름에 내용 번호가 붙어 있어 받아 둔 것을 그대로 써도 된다.
-      const hit = await cache.match(request.url);
+      // (열려 있는 화면이 예전 판이면 예전 판의 저장본에서도 찾는다.)
+      const hit = (await cache.match(request.url)) || (await caches.match(request.url));
       if (hit) return hit;
       const res = await fetch(request);
       if (res.ok && !res.redirected) cache.put(request.url, res.clone());
