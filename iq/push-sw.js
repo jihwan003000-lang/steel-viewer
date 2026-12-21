@@ -2,7 +2,7 @@
 //  1) 오프라인: 화면 파일을 기기에 받아 두어 통신이 안 되는 곳(지하층)에서도 앱이 열리게 한다.
 //  2) 푸시 알림: 화면이 꺼져 있어도 알림을 띄운다.
 // BUILD 값은 빌드할 때마다 바뀌어, 새로 올리면 받아 둔 파일도 새것으로 바뀐다.
-const BUILD = 'decef10a-5429ec53';
+const BUILD = 'aba837e3-249d66c1';
 const CACHE = 'iq-off-' + BUILD;
 const SCOPE = self.registration.scope;
 
