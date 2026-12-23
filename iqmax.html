@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ko" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google" content="notranslate">
+<meta name="robots" content="noindex">
+<title>I-QMAX 현황</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;font-size:14px;color:#1f2933;background:#f5f6f8}
+button,input,select{font:inherit}
+button{cursor:pointer}
+#login{max-width:360px;margin:40px auto;padding:24px;background:#fff;border:1px solid #dde1e6;border-radius:12px}
+#login h1{font-size:18px;margin:0 0 4px}
+#login p.sub{margin:0 0 16px;color:#6b7280;font-size:13px}
+#login label{display:block;font-size:12px;color:#4b5563;margin:12px 0 4px}
+#login input[type=text],#login input[type=password]{width:100%;padding:10px;border:1px solid #cbd2d9;border-radius:8px;font-size:16px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:9px;border:1px solid #cbd2d9;background:#fff;border-radius:8px}
+.seg button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff;font-weight:600}
+#login .keep{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:14px;color:#1f2933}
+#login .keep input{width:18px;height:18px}
+#go{width:100%;margin-top:12px;padding:12px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;font-weight:700;font-size:15px}
+#go:disabled{opacity:.6}
+#lerr{color:#c81e1e;font-size:13px;min-height:18px;margin-top:10px;white-space:pre-line}
+#login .note{font-size:12px;color:#6b7280;margin-top:10px;line-height:1.5}
+#app{display:none;flex-direction:column;height:100%}
+header{background:#fff;border-bottom:1px solid #dde1e6;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{border:0;background:#eef0f3;padding:8px 12px;border-radius:8px;color:#374151}
+.tabs button.on{background:#1d4ed8;color:#fff;font-weight:700}
+.tabs button b{font-weight:700;margin-left:4px}
+.who{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12px;color:#6b7280;flex-wrap:wrap}
+.who button{border:1px solid #cbd2d9;background:#fff;border-radius:6px;padding:5px 9px;font-size:12px;color:#374151}
+#bar{padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{border:1px solid #cbd2d9;background:#fff;border-radius:999px;padding:6px 11px;font-size:13px;color:#374151}
+.chip b{margin-left:4px}
+.chip.on{background:#111827;border-color:#111827;color:#fff}
+#bar select,#bar input{padding:7px 8px;border:1px solid #cbd2d9;border-radius:8px;background:#fff;font-size:14px}
+#bar input{flex:1;min-width:120px;max-width:260px}
+#list{flex:1;overflow:auto;padding:0 12px 16px}
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid #dde1e6}
+th,td{padding:8px;border-bottom:1px solid #eceff3;text-align:left;vertical-align:top;font-size:13px}
+th{position:sticky;top:0;background:#f0f2f5;font-size:12px;color:#4b5563;white-space:nowrap;z-index:1}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#f7f9fc}
+td.nw{white-space:nowrap}
+td.c{max-width:340px}
+.st{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.st.requested{background:#fde8e8;color:#c81e1e}
+.st.done{background:#e1effe;color:#1e429f}
+.st.rejected{background:#feecdc;color:#b43403}
+.st.closed{background:#e5e7eb;color:#4b5563}
+.st.due{background:#fde8e8;color:#c81e1e}
+.st.go{background:#def7ec;color:#03543f}
+.cat{display:inline-block;padding:1px 7px;border-radius:4px;color:#fff;font-size:12px;font-weight:600}
+.empty{padding:40px 12px;text-align:center;color:#6b7280}
+.sv{white-space:nowrap;font-size:12px;line-height:1.45}
+.sv small{color:#6b7280}
+.up{color:#c81e1e;font-weight:700}
+#dlg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;overflow:auto;padding:16px}
+#dbox{max-width:760px;margin:0 auto;background:#fff;border-radius:12px;padding:16px}
+#dbox h2{font-size:17px;margin:0 0 4px}
+.dh{display:flex;gap:8px;align-items:flex-start}
+.dh .x{margin-left:auto;border:0;background:#eef0f3;border-radius:8px;padding:6px 12px;font-size:14px}
+dl{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;margin:12px 0}
+dt{color:#6b7280;font-size:12px;padding-top:1px}
+dd{margin:0;white-space:pre-wrap;word-break:break-word}
+h3{font-size:13px;color:#374151;margin:16px 0 8px;border-top:1px solid #eceff3;padding-top:12px}
+.phs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.ph{position:relative;background:#eef0f3;border-radius:8px;overflow:hidden;min-height:60px;cursor:zoom-in}
+.ph img{display:block;width:100%}
+.ph svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ph .w{padding:22px 8px;text-align:center;color:#6b7280;font-size:12px}
+.dw{position:relative;background:#eef0f3;border-radius:8px;overflow:hidden}
+.dw img{display:block;width:100%}
+.dw .pin{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#e02424;border:2px solid #fff;box-shadow:0 0 0 2px #e02424}
+.dw .w{padding:22px 8px;text-align:center;color:#6b7280;font-size:12px}
+.ev{border-left:3px solid #cbd2d9;padding:2px 0 2px 10px;margin:0 0 12px}
+.ev .t{font-size:12px;color:#6b7280}
+.open{display:inline-block;margin-top:14px;padding:9px 14px;background:#1d4ed8;color:#fff;border-radius:8px;text-decoration:none;font-weight:600}
+#zoom{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:30;overflow:auto;cursor:zoom-out;text-align:center}
+#zoom .ph{display:inline-block;max-width:100%;margin:10px auto;background:none;cursor:zoom-out}
+#zoom img{max-width:100%;width:auto}
+#msg{display:none;margin:8px 12px 0;padding:8px 10px;border-radius:8px;background:#fdf6b2;color:#723b13;font-size:13px}
+@media(max-width:700px){.hm{display:none}td.c{max-width:none}th,td{padding:7px 5px}dl{grid-template-columns:72px 1fr}}
+</style>
+</head>
+<body>
+<div id="login">
+ <h1>I-QMAX 현황 보기</h1>
+ <p class="sub">I-QMAX 계정으로 로그인하면 부적합 사항·안전관리·균열관리 현황이 보입니다.</p>
+ <label>구분</label>
+ <div class="seg" id="role"><button type="button" data-r="gc" class="on">시공사</button><button type="button" data-r="sub">협력사</button></div>
+ <label for="uid" id="uidl">아이디 (사번)</label>
+ <input type="text" id="uid" autocapitalize="off" autocomplete="username" spellcheck="false">
+ <label for="pw">비밀번호</label>
+ <input type="password" id="pw" autocomplete="current-password">
+ <label class="keep"><input type="checkbox" id="keep" checked> 자동 로그인 (다음부터 로그인 없이 보기)</label>
+ <button id="go" type="button">로그인</button>
+ <div id="lerr"></div>
+ <div class="note">보기 전용 화면입니다. 등록·조치·종결은 I-QMAX 앱에서 합니다.</div>
+</div>
+<div id="app">
+ <header>
+  <div class="tabs" id="tabs"></div>
+  <div class="who"><span id="me"></span><span id="at"></span><button id="re" type="button">새로고침</button><button id="out" type="button">로그아웃</button></div>
+ </header>
+ <div id="msg"></div>
+ <div id="bar"></div>
+ <div id="list"></div>
+</div>
+<div id="dlg"><div id="dbox"></div></div>
+<div id="zoom"></div>
+<script>
+(function(){
+"use strict";
+var DB="https://ssip-6f3f2-default-rtdb.asia-southeast1.firebasedatabase.app",KEY="AIzaSyAhyldNvfVYw9-Cfcf9IiUn07VUYmlpccA";
+var AUTHU="https://identitytoolkit.googleapis.com/v1",TOKU="https://securetoken.googleapis.com/v1";
+var APP="iq/";
+var SK="iqv.auth",OUTK="iqv.out",IDK="iqv.id",APPK="iqmax.cloud.auth";
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+// 저장소(브라우저가 막으면 이번 화면에서만 기억)
+var mem={};
+function sget(k){try{var v=localStorage.getItem(k);return v==null?(k in mem?mem[k]:null):v}catch(e){return k in mem?mem[k]:null}}
+function sset(k,v){mem[k]=v;try{localStorage.setItem(k,v)}catch(e){}}
+function sdel(k){delete mem[k];try{localStorage.removeItem(k)}catch(e){}}
+
+// ───── 로그인 ─────
+var A=null,keep=true,role="gc",P=null;
+function Err(kind,code){this.kind=kind;this.code=code||""}
+function loginEmail(r,id){var b=new TextEncoder().encode(id.trim().toLowerCase()),h="";for(var i=0;i<b.length;i++)h+=("0"+b[i].toString(16)).slice(-2);return r+"."+h+"@i-qmax.example.com"}
+function post(url,body,form){
+ return fetch(url,{method:"POST",headers:{"Content-Type":form?"application/x-www-form-urlencoded":"application/json"},body:form?body:JSON.stringify(body)})
+ .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Err("auth",String((j.error&&j.error.message)||"").split(/[ :]/)[0]);return j})},function(){throw new Err("network")});
+}
+function saveAuth(){if(A&&keep)sset(SK,JSON.stringify({uid:A.uid,rt:A.rt}));else sdel(SK)}
+var refreshing=null;
+function token(force){
+ if(!A)return Promise.reject(new Err("denied"));
+ if(!force&&A.it&&A.exp-Date.now()>60000)return Promise.resolve(A.it);
+ if(!refreshing){var cur=A;refreshing=post(TOKU+"/token?key="+KEY,"grant_type=refresh_token&refresh_token="+encodeURIComponent(cur.rt),true).then(function(j){
+   var n={uid:String(j.user_id||cur.uid),rt:String(j.refresh_token||cur.rt),it:String(j.id_token),exp:Date.now()+Number(j.expires_in||3600)*1000};
+   if(A&&A.uid===cur.uid){A=n;saveAuth()}refreshing=null;return n.it},function(e){refreshing=null;throw e})}
+ return refreshing;
+}
+function get(path,query,retry){
+ return token(retry).then(function(t){
+  return fetch(DB+"/iqmax/"+path+".json?auth="+t+(query||"")).then(function(r){
+   if(r.status===401&&!retry)return get(path,query,true);
+   if(!r.ok)throw new Err(r.status===401||r.status===403?"denied":"other",String(r.status));
+   return r.json()},function(e){if(e instanceof Err)throw e;throw new Err("network")})});
+}
+function seg(t){return encodeURIComponent(String(t).replace(/[.$#[\]/]/g,"_"))}
+
+function setRole(r){role=r;var bs=$("role").children;for(var i=0;i<bs.length;i++)bs[i].className=bs[i].dataset.r===r?"on":"";$("uidl").textContent=r==="gc"?"아이디 (사번)":"아이디"}
+$("role").addEventListener("click",function(e){var b=e.target.closest("button");if(b)setRole(b.dataset.r)});
+function authMsg(e){
+ if(e.kind==="network")return"통신이 되지 않습니다. 잠시 뒤 다시 눌러 주세요.";
+ if(/TOO_MANY/.test(e.code))return"여러 번 틀려 잠시 막혔습니다. 조금 뒤에 다시 해 주세요.";
+ if(/USER_DISABLED/.test(e.code))return"사용이 중지된 계정입니다.";
+ if(e.kind==="auth")return"아이디 또는 비밀번호가 맞지 않습니다.\n(구분: 시공사/협력사도 확인해 주세요)";
+ if(e.kind==="nouser")return"이 현장에 가입되지 않은 계정입니다.\nI-QMAX 앱에서 먼저 로그인(가입)해 주세요.";
+ return"로그인하지 못했습니다. 잠시 뒤 다시 해 주세요.";
+}
+function doLogin(){
+ var id=$("uid").value.trim(),pw=$("pw").value;
+ if(!id||!pw){$("lerr").textContent="아이디와 비밀번호를 적어 주세요.";return}
+ keep=$("keep").checked;$("go").disabled=true;$("lerr").textContent="";
+ post(AUTHU+"/accounts:signInWithPassword?key="+KEY,{email:loginEmail(role,id),password:"iq:"+pw,returnSecureToken:true}).then(function(j){
+  A={uid:String(j.localId),rt:String(j.refreshToken),it:String(j.idToken),exp:Date.now()+Number(j.expiresIn||3600)*1000};
+  return enter();
+ }).then(function(){sdel(OUTK);saveAuth();sset(IDK,JSON.stringify({r:role,id:id}));$("pw").value=""},function(e){A=null;sdel(SK);$("lerr").textContent=authMsg(e)}).then(function(){$("go").disabled=false});
+}
+$("go").addEventListener("click",doLogin);
+$("pw").addEventListener("keydown",function(e){if(e.key==="Enter")doLogin()});
+$("uid").addEventListener("keydown",function(e){if(e.key==="Enter")$("pw").focus()});
+function enter(){
+ return get("users/"+A.uid).then(function(p){
+  if(!p||!p.role)throw new Err("nouser");
+  P=p;start();
+ });
+}
+function signOut(msg){
+ A=null;P=null;sdel(SK);sset(OUTK,"1");stop();
+ $("app").style.display="none";$("login").style.display="block";$("dlg").style.display="none";
+ $("lerr").textContent=msg||"";
+}
+$("out").addEventListener("click",function(){signOut("")});
+
+// ───── 자료 ─────
+var S={issues:{},cracks:{}},since={issues:0,cracks:0},META={trades:[],crackSheets:{}},metaAt=0,timer=null,busy=false,lastAt=0;
+var TAB="issues",F={};
+function isGc(){return P&&P.role==="gc"}
+function pull(col){
+ return get("d/"+col,"&orderBy="+encodeURIComponent('"u"')+"&startAt="+since[col]).then(function(rows){
+  var ch=false;rows=rows||{};
+  Object.keys(rows).forEach(function(k){var r=rows[k]||{};if((r.u||0)>since[col])since[col]=r.u;
+   var old=S[col][k];
+   if(r.x||!r.j){if(old){delete S[col][k];ch=true}return}
+   if(old&&old._u===r.u)return;
+   try{var it=JSON.parse(r.j);it._u=r.u;S[col][k]=it;ch=true}catch(e){}});
+  return ch});
+}
+function pullMeta(){
+ return get("d/meta/u").then(function(u){if(!u||u===metaAt)return false;
+  return get("d/meta").then(function(row){if(!row||!row.j)return false;try{var m=JSON.parse(row.j);META={trades:m.trades||[],crackSheets:m.crackSheets||{}};metaAt=row.u;return true}catch(e){return false}})});
+}
+function sync(){
+ if(busy||!A)return Promise.resolve();busy=true;
+ var jobs=[pullMeta(),pull("issues")];if(isGc())jobs.push(pull("cracks"));
+ return Promise.all(jobs).then(function(r){lastAt=Date.now();note("");if(r.some(Boolean)||!drawn)render();else stamp()},function(e){
+  if(e.kind==="auth"){signOut("로그인이 만료되었습니다. 다시 로그인해 주세요.");return}
+  if(e.kind==="denied")note("자료를 볼 권한이 없습니다. 계정이 현장에서 삭제되었는지 관리자에게 확인해 주세요.");
+  else note("통신이 되지 않아 마지막으로 받은 내용을 보여 줍니다. 연결되면 자동으로 새로 받습니다.");
+  if(!drawn)render();
+ }).then(function(){busy=false});
+}
+function note(t){$("msg").textContent=t;$("msg").style.display=t?"block":"none"}
+function stamp(){if(!lastAt){$("at").textContent="";return}var d=new Date(lastAt);$("at").textContent="· "+two(d.getHours())+":"+two(d.getMinutes())+" 기준"}
+var drawn=false;
+function start(){
+ $("login").style.display="none";$("app").style.display="flex";
+ $("me").textContent=(P.name||P.company||P.userId||"")+(P.role==="sub"?" (협력사)":"");
+ if(!isGc()&&TAB==="cracks")TAB="issues";
+ drawn=false;$("list").innerHTML='<div class="empty">자료를 받는 중입니다…</div>';tabs();
+ stop();sync();timer=setInterval(function(){if(!document.hidden)sync()},20000);
+}
+function stop(){if(timer)clearInterval(timer);timer=null;S={issues:{},cracks:{}};since={issues:0,cracks:0};metaAt=0;lastAt=0;PH={};DW={}}
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&A&&P)sync()});
+$("re").addEventListener("click",function(){sync()});
+
+// ───── 계산 ─────
+function two(n){return(n<10?"0":"")+n}
+function dstr(iso){return iso?String(iso).slice(0,10).replace(/-/g,"/"):""}
+function dt(iso){if(!iso)return"";var d=new Date(iso);if(isNaN(d))return dstr(iso);return d.getFullYear()+"/"+two(d.getMonth()+1)+"/"+two(d.getDate())+" "+two(d.getHours())+":"+two(d.getMinutes())}
+function day(iso){if(!iso)return"";var d=new Date(iso);if(isNaN(d))return dstr(iso);return d.getFullYear()+"/"+two(d.getMonth()+1)+"/"+two(d.getDate())}
+function toIso(d){return d.getFullYear()+"-"+two(d.getMonth()+1)+"-"+two(d.getDate())}
+function fromIso(s){return new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))}
+function addDays(s,n){var d=fromIso(s);d.setDate(d.getDate()+n);return toIso(d)}
+function addMonths(s,n){var d=fromIso(s),dd=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);var last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(dd,last));return toIso(d)}
+function surveys(c){var a=(c.surveys||[]).slice(0,4);while(a.length<4)a.push(null);return a}
+function nextRound(c){var a=surveys(c);for(var i=0;i<4;i++)if(!a[i])return i;return null}
+function dueDate(c,r){if(r===0)return c.pourDate?addDays(c.pourDate,14):null;var p=surveys(c)[r-1];return p&&p.date?addMonths(p.date,1):null}
+function crackState(c){
+ if(c.closed)return{k:"closed",t:"종결"};
+ var r=nextRound(c);if(r===null)return{k:"go",t:"4차 조사 완료"};
+ var due=dueDate(c,r);
+ if(due&&due<=toIso(new Date()))return{k:"due",t:(r+1)+"차 조사 시기",d:due};
+ return{k:"go",t:"진행 중",d:due,r:r};
+}
+function floorLabel(f){return f<0?"B"+(-f)+"F":f+"F"}
+function locLabel(l){if(!l)return"";if(!l.building)return l.floor<0?"지하 "+(-l.floor)+"층":"지상 "+l.floor+"층 전체";return l.building+"동 "+l.floor+"층"+(l.unitNumber?" "+l.unitNumber+"호"+(l.unitType?" ("+l.unitType+")":""):"")}
+function area(l){return l&&l.building?l.building+"동":"지하·1F"}
+var STL={requested:"조치요청",done:"조치완료",rejected:"반려",closed:"종결"};
+var CATC={"안전":"#D64545","보건":"#2E9E5B","환경":"#2F7FD1"};
+var EVL={action:"조치 등록",reject:"반려",close:"종결"};
+function trade(id){for(var i=0;i<META.trades.length;i++)if(META.trades[i].id===id)return META.trades[i];return null}
+function contractor(it){var t=trade(it.tradeId);return(t&&t.contractor)||it.contractor||""}
+function issuesOf(safety){
+ var a=[];Object.keys(S.issues).forEach(function(k){var it=S.issues[k];if(it.status==="draft")return;if((it.domain==="safety")!==safety)return;
+  if(!isGc()&&it.tradeId!==P.tradeId)return;a.push(it)});
+ a.sort(function(x,y){return String(y.sentAt||y.createdAt||"").localeCompare(String(x.sentAt||x.createdAt||""))});return a;
+}
+function cracksAll(){var a=Object.keys(S.cracks).map(function(k){return S.cracks[k]});
+ a.sort(function(x,y){var lx=x.location||{},ly=y.location||{};return String(lx.building||"").localeCompare(String(ly.building||""))||(lx.floor||0)-(ly.floor||0)||(lx.unitNumber||0)-(ly.unitNumber||0)||(x.no||0)-(y.no||0)});return a}
+function lastAction(it){var h=it.history||[];for(var i=h.length-1;i>=0;i--)if(h[i].type==="action")return h[i];return null}
+function photoCount(it){var n=(it.photos||[]).length;(it.history||[]).forEach(function(e){n+=(e.photos||[]).length});return n}
+
+// ───── 화면 ─────
+function tabs(){
+ var n1=issuesOf(false).filter(open1).length,n2=issuesOf(true).filter(open1).length;
+ var h=tb("issues","부적합 사항",n1)+tb("safety","안전관리",n2);
+ if(isGc())h+=tb("cracks","균열관리",cracksAll().filter(function(c){return crackState(c).k==="due"}).length);
+ $("tabs").innerHTML=h;
+}
+function open1(it){return it.status!=="closed"}
+function tb(k,t,n){return'<button type="button" data-t="'+k+'" class="'+(TAB===k?"on":"")+'">'+t+(n?"<b>"+n+"</b>":"")+"</button>"}
+$("tabs").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;TAB=b.dataset.t;render()});
+function f(){return F[TAB]||(F[TAB]={st:"",tr:"",ar:"",q:""})}
+function opts(list,cur,all){return'<option value="">'+all+"</option>"+list.map(function(v){return'<option value="'+esc(v)+'"'+(v===cur?" selected":"")+">"+esc(v)+"</option>"}).join("")}
+function uniq(a){var s={},o=[];a.forEach(function(v){if(v&&!s[v]){s[v]=1;o.push(v)}});return o.sort()}
+function render(){
+ if(!P)return;drawn=true;tabs();stamp();
+ if(TAB==="cracks")renderCracks();else renderIssues(TAB==="safety");
+}
+function chips(defs,cur){return defs.map(function(d){return'<button type="button" class="chip'+(cur===d[0]?" on":"")+'" data-st="'+d[0]+'">'+d[1]+"<b>"+d[2]+"</b></button>"}).join("")}
+function renderIssues(safety){
+ var all=issuesOf(safety),o=f(),cnt={requested:0,done:0,rejected:0,closed:0};
+ all.forEach(function(it){if(cnt[it.status]!=null)cnt[it.status]++});
+ var q=o.q.trim().toLowerCase();
+ var rows=all.filter(function(it){
+  if(o.st==="open"?it.status==="closed":o.st&&it.status!==o.st)return false;
+  if(o.tr&&it.tradeName!==o.tr)return false;if(o.ar&&area(it.location)!==o.ar)return false;
+  if(q&&[it.code,it.content,it.tradeName,contractor(it),locLabel(it.location),it.authorName,it.category].join(" ").toLowerCase().indexOf(q)<0)return false;return true});
+ var keepFocus=document.activeElement&&document.activeElement.id==="q";
+ $("bar").innerHTML=chips([["","전체",all.length],["open","미종결",all.length-cnt.closed],["requested","조치요청",cnt.requested],["done","조치완료",cnt.done],["rejected","반려",cnt.rejected],["closed","종결",cnt.closed]],o.st)
+  +'<select id="ftr">'+opts(uniq(all.map(function(i){return i.tradeName})),o.tr,"공종 전체")+"</select>"
+  +'<select id="far">'+opts(uniq(all.map(function(i){return area(i.location)})),o.ar,"위치 전체")+"</select>"
+  +'<input id="q" type="search" placeholder="번호·내용 검색" value="'+esc(o.q)+'">';
+ if(keepFocus){var qi=$("q");qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length)}
+ if(!rows.length){$("list").innerHTML='<div class="empty">'+(all.length?"조건에 맞는 건이 없습니다.":"전송된 건이 없습니다.")+"</div>";return}
+ var h="<table><thead><tr><th>번호</th><th>위치</th>"+(safety?"<th>구분</th>":"")+"<th>공종</th><th class='hm'>협력사</th><th>내용</th><th>상태</th><th class='hm'>전송일</th><th class='hm'>점검자</th><th class='hm'>조치일</th></tr></thead><tbody>";
+ rows.forEach(function(it){var a=lastAction(it);
+  h+='<tr data-id="'+esc(it.id)+'"><td class="nw">'+esc(it.code||"")+'</td><td class="nw">'+esc(locLabel(it.location))+(it.room?"<br><small>"+esc(it.room)+"</small>":"")+"</td>"
+   +(safety?'<td><span class="cat" style="background:'+(CATC[it.category]||"#6b7280")+'">'+esc(it.category||"")+"</span></td>":"")
+   +'<td class="nw">'+esc(it.tradeName||"")+'</td><td class="hm">'+esc(contractor(it))+'</td><td class="c">'+esc(it.content||"")+'</td><td><span class="st '+esc(it.status)+'">'+esc(STL[it.status]||it.status)+'</span></td><td class="hm nw">'+day(it.sentAt||it.createdAt)+'</td><td class="hm nw">'+esc(it.authorName||it.author||"")+'</td><td class="hm nw">'+(a?day(a.at):"")+"</td></tr>"});
+ $("list").innerHTML=h+"</tbody></table>";
+}
+function svCell(c,i){var s=surveys(c)[i];if(!s)return'<td class="hm sv"></td>';var up=i>0&&surveys(c)[i-1]&&Number(s.width)>Number(surveys(c)[i-1].width);
+ return'<td class="hm sv">'+dstr(s.date)+"<br><small>폭 </small><span"+(up?' class="up"':"")+">"+esc(s.width||"-")+"</span><small> / 길이 </small>"+esc(s.length||"-")+"</td>"}
+function renderCracks(){
+ var all=cracksAll(),o=f(),cnt={go:0,due:0,closed:0};
+ all.forEach(function(c){cnt[crackState(c).k]++});
+ var q=o.q.trim().toLowerCase();
+ var rows=all.filter(function(c){var s=crackState(c);
+  if(o.st==="open"?s.k==="closed":o.st&&s.k!==o.st)return false;
+  if(o.ar&&locLabel(c.location)!==o.ar)return false;
+  var sh=META.crackSheets[c.sheetKey]||{};
+  if(q&&[locLabel(c.location),c.part,sh.cause,sh.method,sh.repair,"no"+c.no].join(" ").toLowerCase().indexOf(q)<0)return false;return true});
+ var keepFocus=document.activeElement&&document.activeElement.id==="q";
+ $("bar").innerHTML=chips([["","전체",all.length],["open","진행 중",cnt.go+cnt.due],["due","조사 시기 됨",cnt.due],["closed","종결",cnt.closed]],o.st)
+  +'<select id="far">'+opts(uniq(all.map(function(c){return locLabel(c.location)})),o.ar,"위치 전체")+"</select>"
+  +'<input id="q" type="search" placeholder="위치·원인 검색" value="'+esc(o.q)+'">';
+ if(keepFocus){var qi=$("q");qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length)}
+ if(!rows.length){$("list").innerHTML='<div class="empty">'+(all.length?"조건에 맞는 균열이 없습니다.":"등록된 균열이 없습니다.")+"</div>";return}
+ var h="<table><thead><tr><th>위치</th><th>NO</th><th>부위</th><th class='hm'>타설일</th><th class='hm'>1차</th><th class='hm'>2차</th><th class='hm'>3차</th><th class='hm'>4차</th><th>최근 폭/길이</th><th>상태</th><th>다음 조사</th></tr></thead><tbody>";
+ rows.forEach(function(c){var s=crackState(c),sv=surveys(c),last=null;for(var i=3;i>=0;i--)if(sv[i]){last=sv[i];break}
+  h+='<tr data-id="'+esc(c.id)+'"><td class="nw">'+esc(locLabel(c.location))+'</td><td>'+esc(c.no)+'</td><td class="nw">'+esc(c.part||"")+'</td><td class="hm nw">'+dstr(c.pourDate)+"</td>"
+   +svCell(c,0)+svCell(c,1)+svCell(c,2)+svCell(c,3)
+   +'<td class="nw">'+(last?esc(last.width||"-")+" / "+esc(last.length||"-"):"")+'</td><td><span class="st '+s.k+'">'+esc(s.t)+'</span></td><td class="nw">'+(s.k==="closed"?"":s.d?(s.r!=null?(s.r+1)+"차 ":"")+dstr(s.d)+" 이후":"")+"</td></tr>"});
+ $("list").innerHTML=h+"</tbody></table>";
+}
+$("bar").addEventListener("click",function(e){var b=e.target.closest(".chip");if(!b)return;f().st=b.dataset.st;render()});
+$("bar").addEventListener("change",function(e){if(e.target.id==="ftr")f().tr=e.target.value;else if(e.target.id==="far")f().ar=e.target.value;else return;render()});
+$("bar").addEventListener("input",function(e){if(e.target.id==="q"){f().q=e.target.value;render()}});
+$("list").addEventListener("click",function(e){var tr=e.target.closest("tr[data-id]");if(!tr)return;detail(tr.dataset.id)});
+
+// ───── 사진·도면 (볼 때만 받는다) ─────
+var PH={},DW={},phN=0,phMap={};
+function photoHtml(p){
+ var id=String(p.uri||"").indexOf("fb:")===0?p.uri.slice(3):p.id,n="p"+(++phN);phMap[n]={id:id,p:p};
+ return'<div class="ph" data-ph="'+n+'"><div class="w">사진 받는 중…</div></div>';
+}
+function photosHtml(list){if(!list||!list.length)return"";return'<div class="phs">'+list.map(photoHtml).join("")+"</div>"}
+function strokes(p){var w=p.width||1000,h=p.height||1000,sw=Math.max(2,Math.min(w,h)*0.012);
+ if(!p.strokes||!p.strokes.length)return"";
+ return'<svg viewBox="0 0 '+w+" "+h+'" preserveAspectRatio="none">'+p.strokes.map(function(s){return'<polyline fill="none" stroke="#E5484D" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round" points="'+(s.points||[]).map(function(q){return(+q.x*w)+","+(+q.y*h)}).join(" ")+'"/>'}).join("")+"</svg>"}
+function okData(d){return typeof d==="string"&&/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(d)}
+function fillPhotos(root){
+ Array.prototype.forEach.call(root.querySelectorAll("[data-ph]"),function(el){
+  var m=phMap[el.dataset.ph];if(!m||el.dataset.ok)return;el.dataset.ok="1";
+  (PH[m.id]||(PH[m.id]=get("ph/"+seg(m.id)))).then(function(d){
+   if(!okData(d)){el.innerHTML='<div class="w">사진이 없습니다</div>';return}
+   el.innerHTML='<img alt="" src="'+d+'">'+strokes(m.p)},function(){delete PH[m.id];el.innerHTML='<div class="w">사진을 받지 못했습니다</div>'})});
+ Array.prototype.forEach.call(root.querySelectorAll("[data-dw]"),function(el){
+  var key=el.dataset.dw;if(el.dataset.ok)return;el.dataset.ok="1";
+  (DW[key]||(DW[key]=get("dw/"+seg(key)))).then(function(d){
+   if(!okData(d)){el.innerHTML='<div class="w">올려 둔 도면이 없습니다</div>';return}
+   el.innerHTML='<img alt="" src="'+d+'"><span class="pin" style="left:'+(+el.dataset.x*100)+"%;top:"+(+el.dataset.y*100)+'%"></span>'},function(){delete DW[key];el.innerHTML='<div class="w">도면을 받지 못했습니다</div>'})});
+}
+function drawingHtml(it){if(!it.drawingKey||!it.pin)return"";return'<h3>도면 위치</h3><div class="dw" data-dw="'+esc(it.drawingKey)+'" data-x="'+(+it.pin.x||0)+'" data-y="'+(+it.pin.y||0)+'"><div class="w">도면 받는 중…</div></div>'}
+function find(col,id){var m=S[col];for(var k in m)if(m[k].id===id)return m[k];return null}
+function detail(id){
+ phMap={};var h;
+ if(TAB==="cracks"){var c=find("cracks",id);if(!c)return;h=crackDetail(c)}else{var it=find("issues",id);if(!it)return;h=issueDetail(it)}
+ $("dbox").innerHTML=h;$("dlg").style.display="block";$("dlg").scrollTop=0;fillPhotos($("dbox"));
+}
+function row(k,v){return v?"<dt>"+k+"</dt><dd>"+esc(v)+"</dd>":""}
+function issueDetail(it){
+ var h='<div class="dh"><div><h2>'+esc(it.code||"")+'</h2><span class="st '+esc(it.status)+'">'+esc(STL[it.status]||it.status)+'</span></div><button type="button" class="x">닫기</button></div><dl>'
+  +row("위치",locLabel(it.location)+(it.room?" · "+it.room:""))+(it.domain==="safety"?row("구분",it.category):"")+row("공종",it.tradeName)+row("협력사",contractor(it))+row("내용",it.content)
+  +row("점검자",it.authorName||it.author)+row("등록",dt(it.createdAt))+row("전송",dt(it.sentAt))+"</dl>";
+ if((it.photos||[]).length)h+="<h3>부적합 사진</h3>"+photosHtml(it.photos);
+ h+=drawingHtml(it);
+ var hs=it.history||[];
+ if(hs.length){h+="<h3>진행 기록</h3>";hs.forEach(function(e){h+='<div class="ev"><div class="t">'+dt(e.at)+" · "+esc(EVL[e.type]||e.type)+(e.by?" · "+esc(e.by):"")+"</div>"+(e.note?"<div>"+esc(e.note)+"</div>":"")+photosHtml(e.photos)+"</div>"})}
+ return h+'<a class="open" target="_blank" rel="noopener" href="'+APP+"?open="+encodeURIComponent(it.id)+'">I-QMAX에서 열기</a>';
+}
+function crackDetail(c){
+ var s=crackState(c),sh=META.crackSheets[c.sheetKey]||{};
+ var h='<div class="dh"><div><h2>'+esc(locLabel(c.location))+" · NO. "+esc(c.no)+(c.part?" ("+esc(c.part)+")":"")+'</h2><span class="st '+s.k+'">'+esc(s.t)+'</span></div><button type="button" class="x">닫기</button></div><dl>'
+  +row("타설일",dstr(c.pourDate))+row("타설 시 온도",c.pourTemp)+row("원인",sh.cause)+row("관리방법",sh.method)+row("보수현황",sh.repair)
+  +(s.k!=="closed"&&s.d?row("다음 조사",(s.r!=null?(s.r+1)+"차 · ":"")+dstr(s.d)+" 이후"):"")+"</dl>";
+ surveys(c).forEach(function(v,i){if(!v)return;
+  h+="<h3>"+(i+1)+"차 조사 · "+dstr(v.date)+"</h3><dl>"+row("균열폭(mm)",v.width)+row("균열길이(mm)",v.length)+row("조사자",v.surveyor)+row("확인자",v.checker)+"</dl>"+photosHtml(v.photos)});
+ if(c.closed)h+="<h3>보수 완료 · "+dstr(c.closed.date)+"</h3><dl>"+row("보수 방법",c.closed.method)+row("종결자",c.closed.by)+"</dl>"+photosHtml(c.closed.photos);
+ h+=drawingHtml(c);
+ return h+'<a class="open" target="_blank" rel="noopener" href="'+APP+"?ledger="+encodeURIComponent(c.id)+'">I-QMAX에서 대장 보기</a>';
+}
+$("dlg").addEventListener("click",function(e){
+ if(e.target===$("dlg")||e.target.closest(".x")){$("dlg").style.display="none";return}
+ var ph=e.target.closest(".ph");if(ph&&ph.querySelector("img")){$("zoom").innerHTML='<div class="ph">'+ph.innerHTML+"</div>";$("zoom").style.display="block"}});
+$("zoom").addEventListener("click",function(){$("zoom").style.display="none";$("zoom").innerHTML=""});
+document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;if($("zoom").style.display==="block")$("zoom").click();else $("dlg").style.display="none"});
+
+// ───── 시작: 기억해 둔 로그인 되살리기 ─────
+(function(){
+ var t=new URLSearchParams(location.search).get("tab");if(t==="safety"||t==="cracks"||t==="issues")TAB=t;
+ try{var m=JSON.parse(sget(IDK)||"null");if(m){setRole(m.r==="sub"?"sub":"gc");$("uid").value=m.id||""}}catch(e){}
+ var saved=null;
+ try{saved=JSON.parse(sget(SK)||"null")}catch(e){}
+ // 같은 브라우저에서 I-QMAX 앱에 자동 로그인해 둔 사람은 그 로그인을 그대로 쓴다(읽기만 한다).
+ if(!saved&&!sget(OUTK)){try{var a=JSON.parse(sget(APPK)||"null");if(a&&a.refreshToken)saved={uid:a.uid,rt:a.refreshToken}}catch(e){}}
+ if(!saved||!saved.rt)return;
+ A={uid:saved.uid,rt:saved.rt,it:"",exp:0};keep=true;
+ $("login").style.display="none";
+ enter().catch(function(e){
+  if(e.kind==="network"){$("login").style.display="block";$("lerr").textContent="통신이 되지 않습니다. 연결된 뒤 화면을 새로 열어 주세요.";return}
+  signOut(e.kind==="nouser"?authMsg(e):"로그인이 만료되었습니다. 다시 로그인해 주세요.");
+ });
+})();
+})();
+</script>
+</body>
+</html>
