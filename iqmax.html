@@ -106,7 +106,7 @@ h3{font-size:13px;color:#374151;margin:16px 0 8px;border-top:1px solid #eceff3;p
 <div id="app">
  <header>
   <div class="tabs" id="tabs"></div>
-  <div class="who"><span id="me"></span><span id="at"></span><button id="re" type="button">새로고침</button><button id="out" type="button">로그아웃</button></div>
+  <div class="who"><span id="me"></span><span id="at"></span><button id="xl" type="button">엑셀 내보내기</button><button id="re" type="button">새로고침</button><button id="out" type="button">로그아웃</button></div>
  </header>
  <div id="msg"></div>
  <div id="bar"></div>
@@ -212,7 +212,7 @@ function pullMeta(){
 function sync(){
  if(busy||!A)return Promise.resolve();busy=true;
  var jobs=[pullMeta(),pull("issues")];if(isGc())jobs.push(pull("cracks"));
- return Promise.all(jobs).then(function(r){lastAt=Date.now();note("");if(r.some(Boolean)||!drawn)render();else stamp()},function(e){
+ return Promise.all(jobs).then(function(r){lastAt=Date.now();note("");if(r.some(Boolean)||!drawn)render();else stamp();if(AX&&!INF){AX=false;try{history.replaceState(null,"",location.pathname+"?tab="+TAB)}catch(e){}xl()}},function(e){
   if(e.kind==="auth"){signOut("로그인이 만료되었습니다. 다시 로그인해 주세요.");return}
   if(e.kind==="denied")note("자료를 볼 권한이 없습니다. 계정이 현장에서 삭제되었는지 관리자에게 확인해 주세요.");
   else note("통신이 되지 않아 마지막으로 받은 내용을 보여 줍니다. 연결되면 자동으로 새로 받습니다.");
@@ -288,14 +288,22 @@ function render(){
  if(TAB==="cracks")renderCracks();else renderIssues(TAB==="safety");
 }
 function chips(defs,cur){return defs.map(function(d){return'<button type="button" class="chip'+(cur===d[0]?" on":"")+'" data-st="'+d[0]+'">'+d[1]+"<b>"+d[2]+"</b></button>"}).join("")}
+function pickIssues(all,o){var q=o.q.trim().toLowerCase();
+ return all.filter(function(it){
+  if(o.st==="open"?it.status==="closed":o.st&&it.status!==o.st)return false;
+  if(o.tr&&it.tradeName!==o.tr)return false;if(o.ar&&area(it.location)!==o.ar)return false;
+  if(q&&[it.code,it.content,it.tradeName,contractor(it),locLabel(it.location),it.authorName,it.category].join(" ").toLowerCase().indexOf(q)<0)return false;return true})}
+function pickCracks(all,o){var q=o.q.trim().toLowerCase();
+ return all.filter(function(c){var s=crackState(c);
+  if(o.st==="open"?s.k==="closed":o.st&&s.k!==o.st)return false;
+  if(o.ar&&locLabel(c.location)!==o.ar)return false;
+  var sh=META.crackSheets[c.sheetKey]||{};
+  if(q&&[locLabel(c.location),c.part,sh.cause,sh.method,sh.repair,"no"+c.no].join(" ").toLowerCase().indexOf(q)<0)return false;return true})}
 function renderIssues(safety){
  var all=issuesOf(safety),o=f(),cnt={requested:0,done:0,rejected:0,closed:0};
  all.forEach(function(it){if(cnt[it.status]!=null)cnt[it.status]++});
  var q=o.q.trim().toLowerCase();
- var rows=all.filter(function(it){
-  if(o.st==="open"?it.status==="closed":o.st&&it.status!==o.st)return false;
-  if(o.tr&&it.tradeName!==o.tr)return false;if(o.ar&&area(it.location)!==o.ar)return false;
-  if(q&&[it.code,it.content,it.tradeName,contractor(it),locLabel(it.location),it.authorName,it.category].join(" ").toLowerCase().indexOf(q)<0)return false;return true});
+ var rows=pickIssues(all,o);
  var keepFocus=document.activeElement&&document.activeElement.id==="q";
  $("bar").innerHTML=chips([["","전체",all.length],["open","미종결",all.length-cnt.closed],["requested","조치요청",cnt.requested],["done","조치완료",cnt.done],["rejected","반려",cnt.rejected],["closed","종결",cnt.closed]],o.st)
   +'<select id="ftr">'+opts(uniq(all.map(function(i){return i.tradeName})),o.tr,"공종 전체")+"</select>"
@@ -316,11 +324,7 @@ function renderCracks(){
  var all=cracksAll(),o=f(),cnt={go:0,due:0,closed:0};
  all.forEach(function(c){cnt[crackState(c).k]++});
  var q=o.q.trim().toLowerCase();
- var rows=all.filter(function(c){var s=crackState(c);
-  if(o.st==="open"?s.k==="closed":o.st&&s.k!==o.st)return false;
-  if(o.ar&&locLabel(c.location)!==o.ar)return false;
-  var sh=META.crackSheets[c.sheetKey]||{};
-  if(q&&[locLabel(c.location),c.part,sh.cause,sh.method,sh.repair,"no"+c.no].join(" ").toLowerCase().indexOf(q)<0)return false;return true});
+ var rows=pickCracks(all,o);
  var keepFocus=document.activeElement&&document.activeElement.id==="q";
  $("bar").innerHTML=chips([["","전체",all.length],["open","진행 중",cnt.go+cnt.due],["due","조사 시기 됨",cnt.due],["closed","종결",cnt.closed]],o.st)
   +'<select id="far">'+opts(uniq(all.map(function(c){return locLabel(c.location)})),o.ar,"위치 전체")+"</select>"
@@ -338,6 +342,52 @@ $("bar").addEventListener("click",function(e){var b=e.target.closest(".chip");if
 $("bar").addEventListener("change",function(e){if(e.target.id==="ftr")f().tr=e.target.value;else if(e.target.id==="far")f().ar=e.target.value;else return;render()});
 $("bar").addEventListener("input",function(e){if(e.target.id==="q"){f().q=e.target.value;render()}});
 $("list").addEventListener("click",function(e){var tr=e.target.closest("tr[data-id]");if(!tr)return;detail(tr.dataset.id)});
+
+// ───── 엑셀 내보내기 ─────
+var INF=(function(){try{return window.self!==window.top}catch(e){return true}})(),QS=new URLSearchParams(location.search),AX=QS.get("xl")==="1";
+var TABN={issues:"부적합 사항",safety:"안전관리",cracks:"균열관리"};
+function xmsg(t,bad){var e=$("xst");if(!e){e=document.createElement("div");e.id="xst";e.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;padding:9px 16px;border-radius:8px;font-size:13px;color:#fff;max-width:90%;box-shadow:0 4px 14px rgba(0,0,0,.3)";document.body.appendChild(e)}
+ e.style.background=bad?"#c0392b":"#1f2937";e.textContent=t;e.style.display=t?"block":"none";clearTimeout(xmsg.t);if(t&&t.indexOf("중…")<0)xmsg.t=setTimeout(function(){e.style.display="none"},6000)}
+function ask(){var o=$("ask");if(o)o.remove();o=document.createElement("div");o.id="ask";o.style.cssText="position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:70px";
+ o.innerHTML='<div style="background:#fff;color:#1f2937;border:1px solid #d1d5db;border-radius:8px;padding:18px 20px;width:340px;max-width:90%;box-shadow:0 9px 24px rgba(0,0,0,.4)"><div style="font-weight:600;margin-bottom:6px">새 창에서 엑셀을 내보낼까요?</div><div style="color:#6b7280;font-size:13px;margin-bottom:14px">노션 안에서는 파일 저장이 막혀 있습니다. 새 창이 열리면 엑셀이 자동으로 저장됩니다. (새 창에서 로그인을 한 번 더 물을 수 있습니다)</div><div style="text-align:right"><button type="button" data-n="1" style="margin-right:6px;border:1px solid #cbd2d9;background:#fff;border-radius:6px;padding:7px 12px;font-size:13px">취소</button><button type="button" data-y="1" style="border:1px solid #2383e2;background:#2383e2;color:#fff;border-radius:6px;padding:7px 12px;font-size:13px">새 창에서 내보내기</button></div></div>';
+ o.onclick=function(e){if(e.target.dataset.y){var o2=f(),u=location.href.split("?")[0].split("#")[0]+"?xl=1&tab="+TAB+"&st="+encodeURIComponent(o2.st)+"&tr="+encodeURIComponent(o2.tr)+"&ar="+encodeURIComponent(o2.ar)+"&q="+encodeURIComponent(o2.q);
+   var w=window.open(u,"_blank");o.remove();if(!w)xmsg("새 창이 차단되었습니다 — 팝업 허용 후 다시 눌러 주세요",true)}else if(e.target.dataset.n||e.target===o)o.remove()};document.body.appendChild(o)}
+function xjs(){return new Promise(function(ok,no){if(window.ExcelJS)return ok();var s=document.createElement("script");s.src="exceljs.min.js";s.onload=function(){ok()};s.onerror=function(){no(new Error("엑셀 모듈을 불러오지 못했습니다"))};document.head.appendChild(s)})}
+function xdata(){
+ var o=f(),H,W,R=[];
+ if(TAB==="cracks"){
+  H=["위치","NO","부위","타설일","타설 시 온도","1차 조사일","1차 폭(mm)","1차 길이(mm)","2차 조사일","2차 폭(mm)","2차 길이(mm)","3차 조사일","3차 폭(mm)","3차 길이(mm)","4차 조사일","4차 폭(mm)","4차 길이(mm)","상태","다음 조사","원인","관리방법","보수현황","보수 완료일","보수 방법"];
+  W=[20,6,8,12,10,12,9,9,12,9,9,12,9,9,12,9,9,14,18,18,18,18,12,16];
+  pickCracks(cracksAll(),o).forEach(function(c){var s=crackState(c),sv=surveys(c),sh=META.crackSheets[c.sheetKey]||{},r=[locLabel(c.location),c.no,c.part||"",dstr(c.pourDate),c.pourTemp||""];
+   for(var i=0;i<4;i++)r.push(sv[i]?dstr(sv[i].date):"",sv[i]?sv[i].width||"":"",sv[i]?sv[i].length||"":"");
+   r.push(s.t,s.k==="closed"?"":s.d?(s.r!=null?(s.r+1)+"차 ":"")+dstr(s.d)+" 이후":"",sh.cause||"",sh.method||"",sh.repair||"",c.closed?dstr(c.closed.date):"",c.closed?c.closed.method||"":"");R.push(r)});
+ }else{var safety=TAB==="safety";
+  H=["번호","위치","실"].concat(safety?["구분"]:[],["공종","협력사","내용","상태","등록일","전송일","점검자","조치일","조치 내용","반려 횟수","재요청 횟수","종결일","사진 수"]);
+  W=[22,20,10].concat(safety?[8]:[],[12,16,44,10,12,12,10,12,30,9,10,12,8]);
+  pickIssues(issuesOf(safety),o).forEach(function(it){var a=lastAction(it),hs=it.history||[],rj=0,rm=0,cl="";hs.forEach(function(e){if(e.type==="reject")rj++;else if(e.type==="remind")rm++;else if(e.type==="close")cl=day(e.at)});
+   R.push([it.code||"",locLabel(it.location),it.room||""].concat(safety?[it.category||""]:[],[it.tradeName||"",contractor(it),it.content||"",STL[it.status]||it.status,day(it.createdAt),day(it.sentAt),it.authorName||it.author||"",a?day(a.at):"",a?a.note||"":"",rj||"",rm||"",it.status==="closed"?cl:"",photoCount(it)||""]))});
+ }
+ var cond=[];if(o.st)cond.push("상태: "+({open:TAB==="cracks"?"진행 중":"미종결",due:"조사 시기 됨",go:"진행 중"}[o.st]||STL[o.st]||o.st));if(o.tr)cond.push("공종: "+o.tr);if(o.ar)cond.push("위치: "+o.ar);if(o.q.trim())cond.push("검색: "+o.q.trim());
+ return{H:H,W:W,R:R,cond:cond.join(" · ")||"전체"};
+}
+function xl(){
+ if(!P)return;if(INF){ask();return}
+ var d=xdata(),name=TABN[TAB];if(!d.R.length){xmsg("내보낼 자료가 없습니다",true);return}
+ xmsg("엑셀 만드는 중…");
+ xjs().then(function(){
+  var wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(name,{pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0},views:[{state:"frozen",ySplit:3}]}),n=d.H.length,bd={style:"thin",color:{argb:"FF999999"}},B4={top:bd,left:bd,bottom:bd,right:bd},now=new Date();
+  ws.columns=d.W.map(function(w){return{width:w}});
+  ws.mergeCells(1,1,1,n);var t=ws.getCell(1,1);t.value="I-QMAX "+name+" 현황";t.font={bold:true,size:14};t.alignment={vertical:"middle"};ws.getRow(1).height=24;
+  ws.mergeCells(2,1,2,n);var c2=ws.getCell(2,1);c2.value="내보낸 때: "+dt(now.toISOString())+"   ·   조건: "+d.cond+"   ·   "+d.R.length+"건";c2.font={size:10,color:{argb:"FF555555"}};
+  var hr=ws.getRow(3);d.H.forEach(function(h,i){var c=hr.getCell(i+1);c.value=h;c.font={bold:true,size:10};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFE8EEF7"}};c.border=B4;c.alignment={horizontal:"center",vertical:"middle",wrapText:true}});hr.height=22;
+  d.R.forEach(function(r,k){var row=ws.getRow(4+k);r.forEach(function(v,i){var c=row.getCell(i+1);c.value=v;c.border=B4;c.font={size:10};c.alignment={vertical:"middle",wrapText:true,horizontal:d.W[i]>=18?"left":"center"}})});
+  ws.autoFilter={from:{row:3,column:1},to:{row:3,column:n}};ws.pageSetup.printTitlesRow="3:3";
+  return wb.xlsx.writeBuffer()}).then(function(buf){
+  var now=new Date(),fn="I-QMAX_"+name.replace(/\s/g,"")+"_"+now.getFullYear()+two(now.getMonth()+1)+two(now.getDate())+".xlsx";
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+  xmsg("엑셀 저장 완료 — "+fn+" ("+d.R.length+"건)")}).catch(function(e){xmsg("엑셀을 만들지 못했습니다: "+((e&&e.message)||e),true)});
+}
+$("xl").addEventListener("click",xl);
 
 // ───── 사진·도면 (볼 때만 받는다) ─────
 var PH={},DW={},phN=0,phMap={};
@@ -400,6 +450,7 @@ document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;if($(
 // ───── 시작: 기억해 둔 로그인 되살리기 ─────
 (function(){
  var t=new URLSearchParams(location.search).get("tab");if(t==="safety"||t==="cracks"||t==="issues")TAB=t;
+ if(AX){var o=f();o.st=QS.get("st")||"";o.tr=QS.get("tr")||"";o.ar=QS.get("ar")||"";o.q=QS.get("q")||""}
  try{var m=JSON.parse(sget(IDK)||"null");if(m){setRole(m.r==="sub"?"sub":"gc");$("uid").value=m.id||""}}catch(e){}
  var saved=null;
  try{saved=JSON.parse(sget(SK)||"null")}catch(e){}
