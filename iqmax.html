@@ -257,7 +257,7 @@ function locLabel(l){if(!l)return"";if(!l.building)return l.floor<0?"지하 "+(-
 function area(l){return l&&l.building?l.building+"동":"지하·1F"}
 var STL={requested:"조치요청",done:"조치완료",rejected:"반려",closed:"종결"};
 var CATC={"안전":"#D64545","보건":"#2E9E5B","환경":"#2F7FD1"};
-var EVL={action:"조치 등록",reject:"반려",close:"종결"};
+var EVL={action:"조치 등록",reject:"반려",close:"종결",remind:"조치 재요청"};
 function trade(id){for(var i=0;i<META.trades.length;i++)if(META.trades[i].id===id)return META.trades[i];return null}
 function contractor(it){var t=trade(it.tradeId);return(t&&t.contractor)||it.contractor||""}
 function issuesOf(safety){
