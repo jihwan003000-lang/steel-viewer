@@ -60,6 +60,7 @@ html,body{overscroll-behavior:none}
 </style></head><body>
 <div id="top"><h1>철골 용접 현황</h1>
 <div class="tabs" id="fl"><button data-f="-1" class="on">전체</button><button data-f="2">지상1층 순레이커</button><button data-f="1">지상1층 영구부재</button><button data-f="3">지상1층 역레이커</button><button data-f="0">지하1층</button></div>
+<select id="zsel" title="구역을 하나 고르면 그 구역의 부재·거셋플레이트·접합부만 보입니다 (구역은 철골 설치 화면의 구획설정을 따릅니다)" style="height:28px;border:1px solid #cfd5df;border-radius:6px;background:#fff;font-size:12px;max-width:150px"><option value="">구역 전체</option></select>
 <span class="chip"><i style="background:var(--gp)"></i>거셋플레이트 <b id="cg">-</b><span class="bar"><u id="bg" style="width:0"></u></span></span>
 <span class="chip"><i style="background:var(--mb)"></i>용접 접합부 <b id="cj">-</b><span class="bar"><u id="bj" style="width:0"></u></span></span>
 <span class="chip"><i style="background:#d133cc"></i>베이스플레이트 <b id="cb">-</b><span class="bar"><u id="bb" style="width:0"></u></span></span>
@@ -114,7 +115,7 @@ function paint(o,c){const a=o.mesh.geometry.attributes.color,x=a.array;for(let k
 function colorAll(){
   OB.forEach(o=>{if(o.bp)return;let c=o.k===0?COLR.col:o.k===2?COLR.etc:COLR.mem0;if(GD){if(o.j.some(gdOk))c=COLR.done}else if(o.j.length){const d=o.j.filter(j=>W[j.key]).length;c=d===0?COLR.todo:d===o.j.length?COLR.done:COLR.part}paint(o,c)});
   GP.forEach(g=>paint(g,SEL.has(g.key)?COLR.sel:GD&&!gdOk(g)?COLR.hid:W[g.key]?COLR.done:can(g)?COLR.gp:COLR.na));JN.forEach(j=>paint(j,SEL.has(j.key)?COLR.sel:GD&&!gdOk(j)?COLR.hid:W[j.key]?COLR.done:can(j)?COLR.jn:COLR.na));BP.forEach(g=>paint(g,SEL.has(g.key)?COLR.sel:GD&&!gdOk(g)?COLR.hid:W[g.key]?COLR.done:can(g)?COLR.bp:COLR.na));dlsFill();msBar();stats();table();plan();need=1}
-function stats(){const f=x=>FL<0||x.fl===FL,g=GP.filter(f),j=JN.filter(f),gd=g.filter(x=>W[x.key]).length,jd=j.filter(x=>W[x.key]).length;
+function stats(){const f=x=>(FL<0||x.fl===FL)&&zin(x),g=GP.filter(f),j=JN.filter(f),gd=g.filter(x=>W[x.key]).length,jd=j.filter(x=>W[x.key]).length;
   $("cg").textContent=gd+" / "+g.length;$("cj").textContent=jd+" / "+j.length;$("bg").style.width=(g.length?gd/g.length*100:0)+"%";$("bj").style.width=(j.length?jd/j.length*100:0)+"%";const b=BP.filter(f),bd=b.filter(x=>W[x.key]).length;$("cb").textContent=bd+" / "+b.length;$("bb").style.width=(b.length?bd/b.length*100:0)+"%"}
 let GO=0,GD=0;function gdOk(g){const w=W[g.key];return !!w&&w.d===$("dt").value}function gdMsg(){const d=$("dt").value,g=GP.filter(gdOk).length,j=JN.filter(gdOk).length,b=BP.filter(gdOk).length,n=g+j+b;toast(d.replace(/-/g,"/")+" 완료 체크 "+n+"곳"+(n?" ("+[g&&"거셋 "+g,j&&"접합부 "+j,b&&"베이스 "+b].filter(Boolean).join(" · ")+")":" — 이 날짜에 체크한 것이 없습니다"))}
 // ---- 날짜별 보기 · 완료일 수정
@@ -128,8 +129,9 @@ async function dfxApply(ks,nd){const body={};ks.forEach(k=>{const w=W[k];if(!w||
   try{const r=await fetch(FB+"/j.json",{method:"PATCH",body:JSON.stringify(body)});if(!r.ok)throw 0}catch(e){toast("저장 실패 — 네트워크를 확인하세요")}pend--;pubW()}
 function setFloor(f){FL=f;FO.forEach(n=>["A","G","J","P"].forEach(t=>{if(GRP[t+n])GRP[t+n].visible=(f<0||f===n)&&(t==="G"||!GO)}));document.querySelectorAll("#fl button,#pf button").forEach(b=>b.classList.toggle("on",+b.dataset.f===f));stats();plan();zoneVis();need=1}
 // ---- summary table
-function table(){const pc=(d,n)=>n?Math.round(d/n*1000)/10:0,row=(nm,L,cls)=>{const n=L.length,d=L.filter(x=>W[x.key]).length;return '<tr'+(cls?' class="'+cls+'"':"")+'><td>'+nm+"</td><td>"+n.toLocaleString()+"</td><td>"+d.toLocaleString()+"</td><td>"+(n-d).toLocaleString()+'</td><td><span class="pb"><u style="width:'+pc(d,n)+'%"></u></span>'+pc(d,n).toFixed(1)+"%</td></tr>"};
-  let h='<h3>용접 진행 현황</h3><table><tr><th>구분</th><th>전체</th><th>완료</th><th>잔여</th><th>진행률</th></tr>';
+function table(){return table0(GP.filter(zin),JN.filter(zin),BP.filter(zin))}
+function table0(GP,JN,BP){const pc=(d,n)=>n?Math.round(d/n*1000)/10:0,row=(nm,L,cls)=>{const n=L.length,d=L.filter(x=>W[x.key]).length;return '<tr'+(cls?' class="'+cls+'"':"")+'><td>'+nm+"</td><td>"+n.toLocaleString()+"</td><td>"+d.toLocaleString()+"</td><td>"+(n-d).toLocaleString()+'</td><td><span class="pb"><u style="width:'+pc(d,n)+'%"></u></span>'+pc(d,n).toFixed(1)+"%</td></tr>"};
+  let h='<h3>용접 진행 현황'+(ZF?' · '+ZF:'')+'</h3><table><tr><th>구분</th><th>전체</th><th>완료</th><th>잔여</th><th>진행률</th></tr>';
   const rows=(nm,L)=>FO.map(f=>{const l=L.filter(x=>x.fl===f);return l.length?row(nm+" · "+FN[f],l):""}).join("")+row(nm+" 소계",L,"s");h+=rows("거셋플레이트",GP);
   h+=rows("용접 접합부",JN)+rows("베이스플레이트",BP)+row("합계",GP.concat(JN,BP),"t")+"</table>";
   const T={};JN.forEach(j=>{const k=(j.m.name)+" ↔ "+(j.c?(j.c.k===0?"기둥":j.c.name):"기타");(T[k]=T[k]||[]).push(j)});
@@ -143,8 +145,8 @@ function planFit(){const c=$("pc"),w=c.clientWidth,h=c.clientHeight;let a=1e9,b=
   PV.s=Math.min((w-70)/(A-a),(h-50)/(B-b));PV.ox=w/2-(a+A)/2*PV.s;PV.oy=h/2-(b+B)/2*PV.s}
 function plan(){const c=$("pc");if(!c||!OB.length||$("bt").classList.contains("off"))return;const r=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
   if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r);if(!PV.s||PV.w!==w||PV.h!==h){planFit();PV.w=w;PV.h=h}}
-  const g=c.getContext("2d");g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);const key=PM+FL;if(plan.k!==key){plan.k=key;plan.G=colGroups()}planDraw(g,PV,plan.G)}
-function planDraw(g,P,G,big){const X=x=>x*P.s+P.ox,Y=z=>z*P.s+P.oy,f=x=>FL<0||x.fl===FL;
+  const g=c.getContext("2d");g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);const key=PM+FL+"|"+ZF+"|"+ZFk;if(plan.k!==key){plan.k=key;plan.G=colGroups()}planDraw(g,PV,plan.G)}
+function planDraw(g,P,G,big){const X=x=>x*P.s+P.ox,Y=z=>z*P.s+P.oy,f=x=>(FL<0||x.fl===FL)&&zin(x);
   g.strokeStyle="#d9dde5";g.lineWidth=1;g.fillStyle="#9aa1ad";g.font="10px sans-serif";g.textAlign="center";g.textBaseline="middle";
   (META.grid||[]).forEach(q=>{g.beginPath();g.moveTo(X(q[1]),Y(q[2]));g.lineTo(X(q[3]),Y(q[4]));g.stroke();g.fillText(q[0],X(q[1])+(q[1]===q[3]?0:-12),Y(q[2])+(q[1]===q[3]?-8:0))});
   g.lineCap="butt";OB.forEach(o=>{if(o.k!==1||!o.pl||!f(o))return;const d=o.j.filter(j=>W[j.key]).length;g.strokeStyle=PM!=="j"||!o.j.length?"#c9cdd6":GD?(o.j.some(gdOk)?"#7fd3a0":"#c9cdd6"):d===0?"#a9c0ee":d===o.j.length?"#7fd3a0":"#e8d068";g.lineWidth=Math.max(1,Math.min(o.pl[4],.6)*P.s);g.beginPath();g.moveTo(X(o.pl[0]),Y(o.pl[1]));g.lineTo(X(o.pl[2]),Y(o.pl[3]));g.stroke()});
@@ -159,7 +161,7 @@ function planDraw(g,P,G,big){const X=x=>x*P.s+P.ox,Y=z=>z*P.s+P.oy,f=x=>FL<0||x.
   // joints that are not at a column (beam to beam): dots
   const rj=PM==="b"?1.331*Math.max(6,Math.min(1.15*P.s,big?26:20))*.8:Math.max(4,Math.min(.36*P.s,big?13:10));G.free.forEach(q=>{g.fillStyle=GD?(gdOk(q)?"#16c23a":"#d3d7de"):W[q.key]?"#16c23a":"#ef4444";g.beginPath();g.arc(X(q.x),Y(q.z),rj,0,6.3);g.fill();g.strokeStyle="#fff";g.lineWidth=1.2;g.stroke()})}
 let PM="j";
-function colGroups(){const f=x=>FL<0||x.fl===FL,C=new Map(),cols=[],free=[];const P={};OB.forEach(o=>{if(o.k===0&&o.pl){const x=(o.pl[0]+o.pl[2])/2,z=(o.pl[1]+o.pl[3])/2;let c=cols.find(q=>Math.abs(q.x-x)<.6&&Math.abs(q.z-z)<.6);if(!c){c={o,mark:o.mark,x,z,q:[[],[],[],[]],ctr:[]};cols.push(c)}else if(o.fl===1&&c.o.fl!==1){c.mark=o.mark;c.o=o}C.set(o,c)}});
+function colGroups(){const f=x=>(FL<0||x.fl===FL)&&zin(x),C=new Map(),cols=[],free=[];const P={};OB.forEach(o=>{if(o.k===0&&o.pl){const x=(o.pl[0]+o.pl[2])/2,z=(o.pl[1]+o.pl[3])/2;let c=cols.find(q=>Math.abs(q.x-x)<.6&&Math.abs(q.z-z)<.6);if(!c){c={o,mark:o.mark,x,z,q:[[],[],[],[]],ctr:[]};cols.push(c)}else if(o.fl===1&&c.o.fl!==1){c.mark=o.mark;c.o=o}C.set(o,c)}});
   const put=(c,q)=>{const dx=q.x-c.x,dz=q.z-c.z;if(Math.hypot(dx,dz)<.12)c.ctr.push(q);else c.q[Math.abs(dx)>Math.abs(dz)?(dx>0?1:3):(dz>0?2:0)].push(q)};
   if(PM==="b"){BP.forEach(q=>{f(q)&&free.push(q)});return {cols:[],free}}
   if(PM==="j")JN.forEach(j=>{if(!f(j))return;const c=j.c&&j.c.k===0?C.get(j.c):j.m.k===0?C.get(j.m):null;c?put(c,j):free.push(j)});
@@ -216,7 +218,23 @@ async function xWatch(){try{const d=await (await fetch(FB+"/x.json")).json()||{}
 let INS=null,INL="";const KM={};
 function instO(o){if(!INS||!o)return true;const r=INS[encodeURIComponent(o.guid)];return !!(r&&r.s>0)}
 function can(it){return !it||it.t!=="j"||instO(it.m)}
-async function pullI(){try{const r=await fetch(FB.replace(/\/weld$/,"/main.json"));if(!r.ok)throw 0;const t=await r.text();if(t!==INL){INL=t;INS=JSON.parse(t)||{};colorAll();zones();pubW()}}catch(e){}}
+async function pullI(){try{const r=await fetch(FB.replace(/\/weld$/,"/main.json"));if(!r.ok)throw 0;const t=await r.text();if(t!==INL){INL=t;INS=JSON.parse(t)||{};zFill();colorAll();zones();pubW()}}catch(e){}}
+// ---- 구역 보기: 구역을 하나 고르면 그 구역 것만 보인다(3D·표·평면도·집계). 구역은 철골 설치 화면의 구획설정(main 의 z)을 따른다
+let ZF="",ZFk="";
+function zOf(it){if(!INS||!it)return"";const zo=o=>{if(!o)return"";const r=INS[encodeURIComponent(o.guid)];return r&&r.z||""};
+  if(it.t==="o")return zo(it);if(it.t==="j"){const a=it.m.k===0&&it.c?it.c:it.m,b=a===it.m?it.c:it.m;return zo(a)||zo(b)}
+  let z=zo(it.co);if(!z&&it.t==="g"){const c={};let n=0;JN.forEach(j=>{if(j.gp!==it)return;const y=zOf(j);if(y){c[y]=(c[y]||0)+1;if(c[y]>n){n=c[y];z=y}}})}return z}
+function zin(it){return !ZF||it._z===ZF}
+function zApply(){OB.concat(GP,JN,BP).forEach(it=>{if(!it.mesh||it.cS==null)return;const h=!!ZF&&it._z!==ZF;if(!!it._h===h)return;it._h=h;const a=it.mesh.geometry.attributes.position,x=a.array,u=it.mesh.userData;if(!u.p0)u.p0=x.slice();
+    /* 숨길 때는 꼭짓점을 한 점으로 모아 면이 없어지게 한다(클릭도 되지 않는다). 다시 보일 때 원래 자리로 */
+    for(let k=it.cS;k<it.cS+it.vN;k++)for(let q=0;q<3;q++)x[k*3+q]=h?u.p0[it.cS*3+q]:u.p0[k*3+q];a.needsUpdate=true});
+  /* 거셋·베이스플레이트의 테두리 선은 따로 만든 것이라 구역을 고른 동안에는 감춘다 */
+  Object.keys(GRP).forEach(k=>GRP[k].children.forEach(c=>{if(c.isLineSegments)c.visible=!ZF}));need=1}
+function zFill(){if(!INS||!OB.length)return;const k=INL.length+"|"+OB.length;if(k!==ZFk){ZFk=k;OB.concat(GP,JN,BP).forEach(it=>{it._z=zOf(it)});
+    const NM=[...new Set(OB.concat(GP,JN,BP).map(it=>it._z).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ko",{numeric:true})),e=$("zsel");
+    e.innerHTML='<option value="">구역 전체</option>'+NM.map(z=>'<option>'+z.replace(/[<&]/g,"")+"</option>").join("");if(NM.indexOf(ZF)<0)ZF="";e.value=ZF}
+  zApply()}
+function setZone(z){ZF=z;zFill();SEL.clear();colorAll();if(z){const n=GP.concat(JN,BP).filter(zin),d=n.filter(x=>W[x.key]).length;toast(z+" — 용접 부위 "+n.length+"곳 중 "+d+"곳 완료")}}
 // ---- zone boundaries (zones set on members in the 3D viewer's 「구획설정」), shown in the gusset-only view
 let ZK="";const ZG={},ZPAL=["#ef4444","#3b82f6","#22c55e","#f59e0b","#a855f7","#14b8a6","#ec4899","#84cc16","#6366f1","#f97316","#06b6d4","#e11d48"];
 function zoneVis(){Object.keys(ZG).forEach(n=>ZG[n].visible=!!GO&&(FL<0||FL===+n));need=1}
@@ -353,7 +371,7 @@ async function init(){
   ctl=new OrbitControls(cam,rnd.domElement);ctl.target.copy(c);ctl.zoomToCursor=true;ctl.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.PAN,RIGHT:THREE.MOUSE.PAN};rnd.domElement.addEventListener("auxclick",e=>e.preventDefault());rnd.domElement.addEventListener("mousedown",e=>{e.button===1&&e.preventDefault()});ctl.update();ctl.addEventListener("change",()=>need=1);
   {const full=Math.min(devicePixelRatio,2),low=Math.min(full,1);let rt=0,cur=full;const set=v=>{if(cur===v)return;cur=v;rnd.setPixelRatio(v);rnd.setSize(rnd.domElement.clientWidth,rnd.domElement.clientHeight,false);need=1};ctl.addEventListener("start",()=>{clearTimeout(rt);set(low)});ctl.addEventListener("end",()=>{clearTimeout(rt);rt=setTimeout(()=>set(full),260)})}
   const rs=()=>{const bh=$("bt").classList.contains("off")?0:$("bt").offsetHeight,w=innerWidth,h=Math.max(80,innerHeight-$("top").offsetHeight-bh);$("cv").style.top=$("top").offsetHeight+"px";$("cv").style.bottom=bh+"px";$("toast").style.bottom=(bh+22)+"px";$("lg").style.top=($("top").offsetHeight+10)+"px";$("ms").style.top=($("top").offsetHeight+10)+"px";rnd.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();plan();need=1};addEventListener("resize",rs);rs();
-  planInit();$("msok").onclick=()=>setMany(1);$("msno").onclick=()=>setMany(0);$("msx").onclick=()=>{SEL.clear();colorAll()};$("msdel").onclick=delSel;xrbInit();setInterval(xWatch,30000);$("msb").onclick=()=>{MSON=!MSON;$("msb").classList.toggle("on",MSON)};addEventListener("keydown",e=>{if(e.key==="Escape"&&SEL.size){SEL.clear();colorAll()}});colorAll();$("load").style.display="none";$("btg").onclick=()=>{$("bt").classList.toggle("off");$("btg").classList.toggle("on",!$("bt").classList.contains("off"));rs()};$("gob").onclick=()=>{GO=!GO;$("gob").classList.toggle("on",GO);if(GO){const b=document.querySelector('#pm button[data-m="g"]');if(b&&!b.classList.contains("on"))b.click()}setFloor(FL);zones()};$("gdb").onclick=()=>gdSet(!GD);$("dls").onchange=()=>{const v=$("dls").value;if(v)$("dt").value=v;gdSet(!!v)};$("dfx").onclick=dfxOpen;$("msdt").onclick=dfxOpen;$("dt").addEventListener("change",()=>{if(GD){colorAll();gdMsg()}});let DIM=0;$("dim").onclick=()=>{DIM=!DIM;$("dim").classList.toggle("on",DIM);["C","A0","A1","A2","A3"].forEach(k=>{const m=GRP[k];if(m){m.material.transparent=DIM;m.material.opacity=DIM?.18:1;m.material.depthWrite=!DIM;m.material.needsUpdate=true}});need=1};
+  planInit();$("zsel").onchange=e=>setZone(e.target.value);$("msok").onclick=()=>setMany(1);$("msno").onclick=()=>setMany(0);$("msx").onclick=()=>{SEL.clear();colorAll()};$("msdel").onclick=delSel;xrbInit();setInterval(xWatch,30000);$("msb").onclick=()=>{MSON=!MSON;$("msb").classList.toggle("on",MSON)};addEventListener("keydown",e=>{if(e.key==="Escape"&&SEL.size){SEL.clear();colorAll()}});colorAll();$("load").style.display="none";$("btg").onclick=()=>{$("bt").classList.toggle("off");$("btg").classList.toggle("on",!$("bt").classList.contains("off"));rs()};$("gob").onclick=()=>{GO=!GO;$("gob").classList.toggle("on",GO);if(GO){const b=document.querySelector('#pm button[data-m="g"]');if(b&&!b.classList.contains("on"))b.click()}setFloor(FL);zones()};$("gdb").onclick=()=>gdSet(!GD);$("dls").onchange=()=>{const v=$("dls").value;if(v)$("dt").value=v;gdSet(!!v)};$("dfx").onclick=dfxOpen;$("msdt").onclick=dfxOpen;$("dt").addEventListener("change",()=>{if(GD){colorAll();gdMsg()}});let DIM=0;$("dim").onclick=()=>{DIM=!DIM;$("dim").classList.toggle("on",DIM);["C","A0","A1","A2","A3"].forEach(k=>{const m=GRP[k];if(m){m.material.transparent=DIM;m.material.opacity=DIM?.18:1;m.material.depthWrite=!DIM;m.material.needsUpdate=true}});need=1};
   (function loop(){requestAnimationFrame(loop);if(need){need=0;rnd.render(scene,cam)}})();
   // double click / double tap
   let dn=null,last=null,ht=0;const el=rnd.domElement;
