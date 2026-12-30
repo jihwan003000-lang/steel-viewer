@@ -159,6 +159,11 @@ function drawMl(){var el=$("ml"),keep=el.value,d=$("d").value,ids=Object.keys(ML
   el.innerHTML='<option value="">새 줄로 추가</option>'+ids.map(function(i){return'<option value="'+esc(i)+'">'+esc(ML[i].z||"(구간 없음)")+(ML[i].d?" · 기한 "+fd(ML[i].d):"")+"</option>"}).join("");
   var near=ids.filter(function(i){return ML[i].d&&d&&Math.abs(dn(ML[i].d)-dn(d))<=3});el.value=ids.indexOf(keep)>=0?keep:near.length===1?near[0]:""}
 $("d").onchange=drawMl;$("zn").onchange=function(){if(DRAFT)drawDraft()};
+/* 주요 자재 알림의 한 줄에 연결된 반입 기록 전체로 중량·개수·비고를 다시 계산한다 (기록을 지우거나 다시 넣어도 값이 맞게) */
+function mcalc(id){var o=D[id],ps=P.filter(function(p){return p.did===id}),main=ps.filter(function(p){return!KD(p)}),kg=0,all=0;o.it.forEach(function(x){all+=x[1];kg+=x[2]||(BM[x[0]]?BM[x[0]][0].kg0*x[1]:0)});var q=Math.round(kg)/1000,c=main.length||ps.length||all;return{q:q,c:c,t:fd(o.d)+" 반입 "+c+"개 "+q+"t"}}
+function msync(mid,base){var ids=Object.keys(D).filter(function(i){return D[i].ml===mid&&!D[i].mn}).sort(function(a,b){return D[a].d<D[b].d?-1:D[a].d>D[b].d?1:D[a].t-D[b].t}),u={},k;
+  if(!ids.length){for(k in base)u[k]=base[k]===""?null:base[k]}else{var q=0,c=0,t=[];ids.forEach(function(i){var m=mcalc(i);q+=m.q;c+=m.c;t.push(m.t)});u.n=(base.n?base.n+" / ":"")+t.join(" / ");if("q" in base)u.q=Math.round(q*1000)/1000;if("p" in base)u.p=c}
+  if(ML[mid])for(k in u){if(u[k]==null)delete ML[mid][k];else ML[mid][k]=u[k]}return u}
 function save(){var it=DRAFT.rows.filter(function(x){return x[1]>0}).map(function(x){return x[2]>0?[x[0],x[1],x[2]]:[x[0],x[1]]});if(!it.length)return;var d=$("d").value;if(!d){alert("반입일을 넣어 주세요.");return}
   var id="r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),o={d:d,n:$("n").value.trim(),it:it,t:Date.now()},zsel=$("zn").value,pick=$("ml").value;if(zsel)o.z=zsel;st("저장 중…");
   var put=function(path,method,body){return fetch(B+path+".json",{method:method,body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw 0})};
@@ -166,8 +171,9 @@ function save(){var it=DRAFT.rows.filter(function(x){return x[1]>0}).map(functio
     /* 주요 자재 알림에 올린다: 수량 = 중량(t), 부재 개수 = 주부재 개수(없으면 전체), 구간 = 가장 많이 들어온 구역 */
     var ps=P.filter(function(p){return p.did===id}),main=ps.filter(function(p){return!KD(p)}),zc={},kg=0;it.forEach(function(x){kg+=x[2]||BM[x[0]][0].kg0*x[1]});(main.length?main:ps).forEach(function(p){if(p.z)zc[p.z]=(zc[p.z]||0)+1});
     var zs=Object.keys(zc).sort(function(a,b){return zc[b]-zc[a]});if(zsel){zs=zs.filter(function(z){return z!==zsel});zs.unshift(zsel)}var q=Math.round(kg)/1000,cnt=main.length||ps.length||it.reduce(function(n,x){return n+x[1]},0),note="철골 반입 관리에서 입력"+(o.n?" · "+o.n:"");
-    if(pick&&ML[pick]){var r=ML[pick],u={n:(r.n?r.n+" / ":"")+fd(d)+" 반입 "+cnt+"개 "+q+"t"};if(r.q==null)u.q=q;if(r.p==null)u.p=cnt;/* 지울 때 되돌릴 수 있게 고치기 전 값을 적어 둔다 */var mo={};for(var uk in u)if(uk!=="c")mo[uk]=r[uk]==null?"":r[uk];Object.assign(r,u);o.ml=pick;o.mo=mo;
-      return put("mlog/rows/"+encodeURIComponent(pick),"PATCH",u).then(function(){return put("sin/rows/"+id,"PATCH",{ml:pick,mo:mo})})}
+    if(pick&&ML[pick]){var r=ML[pick],base=null;/* 같은 줄에 먼저 연결된 기록이 있으면 그 기록이 적어 둔 '고치기 전 값'을 그대로 이어받는다 */Object.keys(D).forEach(function(i){if(i!==id&&D[i].ml===pick&&!D[i].mn&&D[i].mo&&!base)base=D[i].mo});
+      if(!base){base={n:r.n==null?"":r.n};if(r.q==null)base.q="";if(r.p==null)base.p=""}o.ml=pick;o.mo=base;var u=msync(pick,base);
+      return put("mlog/rows/"+encodeURIComponent(pick),"PATCH",u).then(function(){return put("sin/rows/"+id,"PATCH",{ml:pick,mo:base})})}
     var mid="m_sin_"+id,row={z:(zs[0]||"철골")+(!zsel&&zs.length>1?" 외 "+(zs.length-1)+"구역":"")+" 반입",m:"철골",d:d,q:q,p:cnt,n:note};ML[mid]=row;o.ml=mid;o.mn=1;
     return put("mlog/rows/"+mid,"PUT",row).then(function(){return put("sin/rows/"+id,"PATCH",{ml:mid,mn:1})})})
   .then(function(){drawMl();st("저장됨 · 주요 자재 알림에도 올렸습니다");show("log")}).catch(function(){st(D[id]?"반입 기록은 저장했지만 주요 자재 알림에 올리지 못했습니다":"저장 실패 — 연결을 확인하세요","#ff7369")})}
@@ -321,7 +327,7 @@ $("lg2").addEventListener("click",function(e){var p=e.target.getAttribute("data-
   if(rm&&confirm("이 반입 기록을 삭제할까요? 평면도·현황과 주요 자재 알림에서도 빠집니다.")){st("삭제 중…");var old=D[rm]||{};fetch(B+"sin/rows/"+rm+".json",{method:"DELETE"}).then(function(r){if(!r.ok)throw 0;delete D[rm];refresh();st("삭제됨");
     /* 주요 자재 알림: 이 기록이 만든 줄은 지우고, 예정 줄에 연결했던 것은 반입 완료 표시만 푼다 */
     if(!old.ml)return;if(old.mn){delete ML[old.ml];return fetch(B+"mlog/rows/"+encodeURIComponent(old.ml)+".json",{method:"DELETE"})}
-    /* 반입 완료 체크는 사람이 직접 하므로 건드리지 않는다 */var back={},mo=old.mo||{};for(var k in mo)back[k]=mo[k]===""?null:mo[k];if(ML[old.ml])for(k in back){if(back[k]==null)delete ML[old.ml][k];else ML[old.ml][k]=back[k]}if(!Object.keys(back).length)return;return fetch(B+"mlog/rows/"+encodeURIComponent(old.ml)+".json",{method:"PATCH",body:JSON.stringify(back)})}).then(drawMl).catch(function(){st("삭제 실패 — 연결을 확인하세요","#ff7369")})}});
+    /* 반입 완료 체크는 사람이 직접 하므로 건드리지 않는다. 같은 줄에 다른 반입 기록이 남아 있으면 그 기록으로 다시 계산하고, 없으면 고치기 전 값으로 되돌린다 */var back=msync(old.ml,old.mo||{});if(!Object.keys(back).length)return;return fetch(B+"mlog/rows/"+encodeURIComponent(old.ml)+".json",{method:"PATCH",body:JSON.stringify(back)})}).then(drawMl).catch(function(){st("삭제 실패 — 연결을 확인하세요","#ff7369")})}});
 
 /* ───── 공통 ───── */
 function refresh(){var L=alloc(),zf=$("zf").options.length?$("zf").value:"*",lf=$("lf").value;
